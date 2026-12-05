@@ -1,0 +1,18 @@
+#cloud-config
+hostname: __NAME__-lab
+users:
+  - name: ubuntu
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    shell: /bin/bash
+    lock_passwd: false
+    ssh_authorized_keys:
+      - __SSH_KEY__
+chpasswd:
+  expire: false
+  users:
+    - name: ubuntu
+      password: ubuntu
+      type: text
+ssh_pwauth: true
+mounts:
+  - [ course, /mnt/course, 9p, "trans=virtio,version=9p2000.L,msize=262144,nofail", "0", "0" ]

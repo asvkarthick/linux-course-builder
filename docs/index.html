@@ -1,0 +1,1540 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>linux-course-builder skill</title><style>
+:root{--fg:#1f2937;--mut:#6b7280;--acc:#1a56db;--bg:#ffffff;--side:#f8fafc;--code:#0f172a}
+*{box-sizing:border-box}body{margin:0;font:16px/1.6 'Segoe UI',Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg)}
+nav{position:fixed;top:0;left:0;bottom:0;width:270px;overflow:auto;background:var(--side);border-right:1px solid #e5e7eb;padding:18px 14px;font-size:14px}
+nav h3{margin:0 0 10px;font-size:15px}nav a{display:block;color:var(--fg);text-decoration:none;padding:4px 8px;border-radius:6px}
+nav a:hover{background:#e0e7ff}nav .wk{font-weight:600;color:var(--acc)}
+main{margin-left:270px;padding:28px 48px 80px;max-width:1150px}
+h1{font-size:28px;border-bottom:2px solid #e5e7eb;padding-bottom:6px;margin-top:56px}h2{font-size:21px;margin-top:30px}
+section:first-child h1{margin-top:0}
+.lead{font-size:18px;color:#374151}
+code{font-family:'DejaVu Sans Mono',Consolas,monospace;font-size:13.5px;background:#f1f5f9;padding:1px 4px;border-radius:4px}
+pre{background:var(--code);color:#e2e8f0;padding:14px 16px;border-radius:8px;overflow:auto;font-size:13px;line-height:1.45}
+pre code{background:none;color:inherit;padding:0;font-size:13px}
+pre.cmd{border-left:4px solid #22c55e}pre.out{background:#111827;border-left:4px solid #a78bfa}pre.tree{background:#f8fafc;color:#111;border:1px solid #e5e7eb}
+details.src{border:1px solid #cbd5e1;border-radius:8px;margin:12px 0;background:#f8fafc}
+details.src summary{cursor:pointer;padding:8px 12px;font-weight:600}details.src pre{margin:0;border-radius:0 0 8px 8px;max-height:720px}
+button.copy{float:right;font-size:12px;border:1px solid #94a3b8;background:#fff;border-radius:5px;cursor:pointer}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14.5px}th,td{border:1px solid #e5e7eb;padding:7px 10px;text-align:left;vertical-align:top}
+th{background:#f1f5f9}
+figure.diag{margin:18px 0;text-align:center}figure.diag svg{border:1px solid #e5e7eb;border-radius:10px}
+figcaption{font-size:13.5px;color:var(--mut);margin-top:6px}
+.goals,.check,.note{padding:12px 16px;border-radius:8px;margin:14px 0}
+.goals{background:#eff6ff;border-left:5px solid #1a56db}.check{background:#ecfdf5;border-left:5px solid #15803d}
+.note{background:#fffbeb;border-left:5px solid #d97706}.reading{color:#374151;font-size:15px}
+.tag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:10px;vertical-align:middle}
+.tag.host{background:#dbeafe;color:#1e40af}.tag.guest{background:#dcfce7;color:#166534}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.card{background:#f8fafc;border:1px solid #e5e7eb;border-radius:10px;padding:14px;font-size:14.5px}
+kbd{border:1px solid #94a3b8;border-radius:4px;padding:0 5px;font-size:13px;background:#fff}
+dt{font-weight:600;margin-top:8px}
+@media (max-width:900px){nav{display:none}main{margin-left:0;padding:16px}.cards{grid-template-columns:1fr}}
+@media print{nav{display:none}main{margin:0}details.src{page-break-inside:auto}}
+</style></head><body><nav><h3>linux-course-builder</h3><a href="#intro">Overview</a><a href="#usage">Using the skill</a><a href="#layout">Repository layout</a><a href="#files">All files</a><a href="#examples">Reference courses</a><a href="#files" style="padding-left:20px;font-size:13px">Skill</a><a href="#files" style="padding-left:20px;font-size:13px">Reference notes</a><a href="#files" style="padding-left:20px;font-size:13px">HTML course kit</a><a href="#files" style="padding-left:20px;font-size:13px">Diagram kit</a><a href="#files" style="padding-left:20px;font-size:13px">QEMU lab templates</a><a href="#files" style="padding-left:20px;font-size:13px">Code templates</a><a href="#files" style="padding-left:20px;font-size:13px">Scripts</a><a href="#files" style="padding-left:20px;font-size:13px">Repository files</a></nav><main>
+<section id="intro">
+<h1>linux-course-builder: a reusable skill for Linux course packages</h1>
+<p class="lead">A Claude skill plus templates that turn a request like &ldquo;prepare an 8-week course on X with code, QEMU steps,
+SVG diagrams, an HTML file and a zip&rdquo; into a consistent, verified course package. It distils the workflow used to build the
+io_uring/liburing and btrfs courses (both included as examples).</p>
+<div class="cards">
+<div class="card"><b>What it produces</b><br>index.html (theory, diagrams, full sources, labs, exercises, references), code for user
+space and kernel space, parameterised QEMU lab, one zip.</div>
+<div class="card"><b>How it stays correct</b><br>Ground truth from pinned upstream sources and UAPI headers, a three-tier verification
+policy, and an explicit verification-status section in every course.</div>
+<div class="card"><b>How to reuse it</b><br>Push this folder to GitHub and point Claude at it, or install it as a skill
+(Claude Code: <code>~/.claude/skills/</code>).</div>
+</div>
+<figure class="diag"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 470" style="max-width:100%;height:auto" role="img" aria-label="linux-course-builder workflow"><style>
+text{font-family:'Segoe UI',Helvetica,Arial,sans-serif;fill:#1f2937}
+.t{font-size:13px}.s{font-size:11px}.h{font-size:16px;font-weight:700}
+.b{font-weight:600}.m{font-family:'DejaVu Sans Mono',Consolas,monospace;font-size:11.5px}
+.ttl{font-size:19px;font-weight:700}
+</style><defs><marker id="a44013" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#374151"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="450.0" y="28" class="ttl" text-anchor="middle">linux-course-builder workflow</text><rect x="25" y="70" width="156" height="140" rx="8" fill="#f3f4f6" stroke="#4b5563" stroke-width="1.6"/><text x="103" y="100" class="t b" text-anchor="middle">1 Scope</text><text x="103" y="140" class="s" text-anchor="middle">topic, weeks, audience</text><text x="103" y="162" class="s" text-anchor="middle">start immediately</text><line x1="181" y1="140" x2="201" y2="140" stroke="#374151" stroke-width="1.7" marker-end="url(#a44013)"/><rect x="201" y="70" width="156" height="140" rx="8" fill="#f3e8ff" stroke="#7e22ce" stroke-width="1.6"/><text x="279" y="100" class="t b" text-anchor="middle">2 Ground truth</text><text x="279" y="140" class="s" text-anchor="middle">sparse clone pinned tag</text><text x="279" y="162" class="s" text-anchor="middle">offsetof, grep names</text><line x1="357" y1="140" x2="377" y2="140" stroke="#374151" stroke-width="1.7" marker-end="url(#a44013)"/><rect x="377" y="70" width="156" height="140" rx="8" fill="#f3e8ff" stroke="#7e22ce" stroke-width="1.6"/><text x="455" y="100" class="t b" text-anchor="middle">3 Plan</text><text x="455" y="140" class="s" text-anchor="middle">week template</text><text x="455" y="162" class="s" text-anchor="middle">fundamentals -&gt; internals</text><line x1="533" y1="140" x2="553" y2="140" stroke="#374151" stroke-width="1.7" marker-end="url(#a44013)"/><rect x="553" y="70" width="156" height="140" rx="8" fill="#e8f0fe" stroke="#1a56db" stroke-width="1.6"/><text x="631" y="100" class="t b" text-anchor="middle">4 Code</text><text x="631" y="140" class="s" text-anchor="middle">user + kernel space</text><text x="631" y="162" class="s" text-anchor="middle">patches, lab scripts</text><line x1="709" y1="140" x2="729" y2="140" stroke="#374151" stroke-width="1.7" marker-end="url(#a44013)"/><rect x="729" y="70" width="156" height="140" rx="8" fill="#e7f6ec" stroke="#15803d" stroke-width="1.6"/><text x="807" y="100" class="t b" text-anchor="middle">5 Verify</text><text x="807" y="140" class="s" text-anchor="middle">run / type-check / review</text><text x="807" y="162" class="s" text-anchor="middle">label honestly</text><rect x="25" y="260" width="156" height="140" rx="8" fill="#e8f0fe" stroke="#1a56db" stroke-width="1.6"/><text x="103" y="290" class="t b" text-anchor="middle">6 Diagrams</text><text x="103" y="330" class="s" text-anchor="middle">svglib, render PNG</text><text x="103" y="352" class="s" text-anchor="middle">look, fix overlaps</text><line x1="181" y1="330" x2="201" y2="330" stroke="#374151" stroke-width="1.7" marker-end="url(#a44013)"/><rect x="201" y="260" width="156" height="140" rx="8" fill="#fff1e0" stroke="#c2570c" stroke-width="1.6"/><text x="279" y="290" class="t b" text-anchor="middle">7 QEMU lab</text><text x="279" y="330" class="s" text-anchor="middle">config.sh, 9p share</text><text x="279" y="352" class="s" text-anchor="middle">disk-serial guard</text><line x1="357" y1="330" x2="377" y2="330" stroke="#374151" stroke-width="1.7" marker-end="url(#a44013)"/><rect x="377" y="260" width="156" height="140" rx="8" fill="#fff1e0" stroke="#c2570c" stroke-width="1.6"/><text x="455" y="290" class="t b" text-anchor="middle">8 HTML</text><text x="455" y="330" class="s" text-anchor="middle">course_content.py</text><text x="455" y="352" class="s" text-anchor="middle">real sample outputs</text><line x1="533" y1="330" x2="553" y2="330" stroke="#374151" stroke-width="1.7" marker-end="url(#a44013)"/><rect x="553" y="260" width="156" height="140" rx="8" fill="#e7f6ec" stroke="#15803d" stroke-width="1.6"/><text x="631" y="290" class="t b" text-anchor="middle">9 Package</text><text x="631" y="330" class="s" text-anchor="middle">package.sh: checks,</text><text x="631" y="352" class="s" text-anchor="middle">zip, fresh rebuild</text><line x1="709" y1="330" x2="729" y2="330" stroke="#374151" stroke-width="1.7" marker-end="url(#a44013)"/><rect x="729" y="260" width="156" height="140" rx="8" fill="#f3f4f6" stroke="#4b5563" stroke-width="1.6"/><text x="807" y="290" class="t b" text-anchor="middle">10 Report</text><text x="807" y="330" class="s" text-anchor="middle">what, verified how,</text><text x="807" y="352" class="s" text-anchor="middle">gaps, sources</text><path d="M 805 210 C 860 230, 860 235, 840 245 L 120 240 L 103 258" fill="none" stroke="#374151" stroke-width="1.7" stroke-dasharray="5 4" marker-end="url(#a44013)"/><text x="450" y="450" class="s" text-anchor="middle">templates/ + scripts/ do the mechanical parts; reference/ holds the rules</text></svg>
+<figcaption>Figure 1 &ndash; The 10-step workflow the skill follows.</figcaption></figure>
+</section>
+<section id="usage">
+<h1>Using the skill</h1>
+<h2>1. Put it on GitHub</h2>
+<pre class="cmd"><code>unzip linux-course-builder.zip &amp;&amp; cd linux-course-builder
+git init &amp;&amp; git add . &amp;&amp; git commit -m &quot;linux-course-builder skill&quot;
+git remote add origin git@github.com:&lt;you&gt;/linux-course-builder.git &amp;&amp; git push -u origin main</code></pre>
+<h2>2. Ask for a course</h2>
+<pre class="out"><code>Using the skill in github.com/&lt;you&gt;/linux-course-builder, prepare an 8-week course on
+&lt;topic&gt; with background, complete user- and kernel-space code, QEMU steps, SVG block
+diagrams, an HTML file and a single zip.</code></pre>
+<p>Claude clones the repo, reads <code>SKILL.md</code> and <code>reference/</code>, scaffolds with <code>scripts/new_course.sh</code>, gathers ground
+truth from pinned sources, writes and verifies code week by week, draws and reviews diagrams, builds the HTML and packages the zip
+with <code>scripts/package.sh</code>.</p>
+<h2>3. Or install it as a skill</h2>
+<ul>
+<li><b>Claude Code</b>: copy the folder to <code>~/.claude/skills/linux-course-builder/</code> (personal) or <code>.claude/skills/</code> in a project.</li>
+<li><b>claude.ai</b>: upload the zipped folder as a skill, or save <code>SKILL.md</code> from the review card in the chat. A
+<code>SKILL.md</code>-only install still works: it tells Claude to fetch the templates from your repo.</li>
+</ul>
+<h2>4. Try the templates yourself</h2>
+<pre class="cmd"><code>scripts/new_course.sh demo /tmp
+cd /tmp/demo-course &amp;&amp; (cd diagrams &amp;&amp; python3 make_diagrams.py) &amp;&amp; python3 build_html.py
+&lt;repo&gt;/scripts/render_previews.sh diagrams        # PNG previews of every SVG
+&lt;repo&gt;/scripts/package.sh /tmp/demo-course        # checks + /tmp/demo-course.zip</code></pre>
+<p>Tested end to end while building this repo: scaffold &rarr; diagrams &rarr; HTML &rarr; previews &rarr; package &rarr; fresh extract
+builds. <code>make-patches.sh</code> was tested against a Linux v6.12 tree. The kprobe module template and QEMU scripts were reviewed and
+syntax-checked; they reuse code paths from the reference courses.</p>
+<h2>Customising per course</h2>
+<table>
+<tr><th>Where</th><th>What to change</th></tr>
+<tr><td><code>qemu/config.sh</code></td><td>VM name, CPUs/RAM, number and size of scratch disks, NVMe disk, port forwards, kernel cmdline extras</td></tr>
+<tr><td><code>qemu/guest/guest-setup.sh</code></td><td><code>TOPIC_PACKAGES</code>, optional grub cmdline additions</td></tr>
+<tr><td><code>code/Makefile</code></td><td><code>PROGS</code>, <code>LIB_PROGS</code> and <code>LIB</code> (pkg-config name)</td></tr>
+<tr><td><code>code/kernel/build-kernel.sh</code></td><td>tag and <code>TOPIC_CONFIGS</code> (verify names in Kconfig)</td></tr>
+<tr><td><code>diagrams/make_diagrams.py</code></td><td>roadmap weeks, lab box labels, one function per concept diagram</td></tr>
+<tr><td><code>course_content.py</code></td><td>all course text: INTRO, LAB, <code>week()</code> calls, REFS, APPENDIX</td></tr>
+</table>
+</section>
+<section id="layout">
+<h1>Repository layout</h1>
+<pre class="tree"><code># linux-course-builder
+
+A Claude skill (plus templates) for producing multi-week, hands-on courses on Linux systems
+topics: one HTML guide with SVG block diagrams, complete user-space and kernel-space code,
+QEMU lab scripts, all packaged as a single zip.
+
+Built from two real courses produced with this workflow (included in `examples/`):
+**io_uring/liburing** and **btrfs**.
+
+## Using it
+
+**Point Claude at this repo** in a future request, for example:
+
+&gt; Using the skill in github.com/&lt;you&gt;/linux-course-builder, prepare an 8-week course on the
+&gt; Linux page cache with code, QEMU steps, SVG diagrams, an HTML file and a zip.
+
+Claude reads `SKILL.md`, then the files in `reference/`, scaffolds with `scripts/new_course.sh`,
+and follows the workflow.
+
+**Or install it as a skill:**
+- Claude Code: copy the folder to `~/.claude/skills/linux-course-builder/` (or `.claude/skills/` in a project).
+- claude.ai: upload the folder as a skill (zip it), or save `SKILL.md` from the review card.
+  Without the templates folder, Claude follows the same workflow and fetches templates from this repo.
+
+## Layout
+
+| Path | What it is |
+|------|------------|
+| `SKILL.md` | the skill: deliverables, 10-step workflow, non-negotiables |
+| `reference/course-structure.md` | week-by-week arc and the sections every week must have |
+| `reference/verification.md` | verification tiers, ground-truth sources, sandbox lessons, gotchas |
+| `reference/code-guidelines.md` | conventions for C, Python, shell, kernel modules, patches |
+| `templates/coursekit/` | `coursekit.py` (HTML engine), `build_html.py`, `course_content.py` stub |
+| `templates/diagrams/` | `svglib.py` + `make_diagrams.py` (roadmap, QEMU lab, example concept) |
+| `templates/qemu/` | parameterised VM scripts (`config.sh`: name, scratch disks, NVMe, ports), guest setup, custom-kernel boot with gdb |
+| `templates/code/` | Makefile, `lab.env` disk-serial guard, kernel build + patch export scripts, kprobe module template |
+| `scripts/` | `new_course.sh`, `render_previews.sh`, `screenshot.py`, `struct_offsets.py`, `package.sh` |
+| `examples/` | the two finished reference courses (zip) |
+
+## Quick test
+
+```bash
+scripts/new_course.sh demo /tmp
+cd /tmp/demo-course &amp;&amp; (cd diagrams &amp;&amp; python3 make_diagrams.py) &amp;&amp; python3 build_html.py
+../path/to/linux-course-builder/scripts/package.sh /tmp/demo-course
+```
+
+Requirements on the authoring machine: Python 3, gcc, make, zip; optional rsvg-convert +
+ImageMagick (diagram previews) and Playwright + Chrome (screenshots).
+
+License: MIT (templates and scripts). Generated kernel-space code is GPL-2.0.
+</code></pre>
+</section><section id="files"><h1>All files</h1><h2>Skill</h2><details class="src" open><summary><code>SKILL.md</code> &mdash; 88 lines <button class="copy" onclick="copyCode(event,this)">copy</button></summary><pre class="sh"><code>---
+name: linux-course-builder
+description: Build a multi-week, hands-on course on a Linux systems topic (kernel subsystem, filesystem, I/O API, driver, tool) as one HTML guide with SVG diagrams, complete runnable code (user space and kernel space), QEMU lab scripts and a single zip. Use when asked for an N-week course, curriculum, or training package on a Linux/kernel topic.
+---
+
+# Linux course builder
+
+Produces a self-contained course package like the reference courses in `examples/`
+(io_uring/liburing, btrfs): an `index.html` with background theory, block diagrams in SVG,
+every source file embedded, exact steps to run everything in QEMU, exercises, checkpoints and
+references, all zipped together with the code.
+
+Templates live in `templates/`, helper scripts in `scripts/`, detailed guidance in
+`reference/`. Read `reference/course-structure.md` and `reference/verification.md` before
+writing any course content.
+
+## Deliverables (default unless the user says otherwise)
+
+```
+&lt;topic&gt;-course/
+├── index.html            generated by build_html.py (never hand-edited)
+├── README.md             quick start + week table
+├── build_html.py coursekit.py course_content.py    (templates/coursekit)
+├── diagrams/             svglib.py make_diagrams.py NN_name.svg (10-14 diagrams)
+├── qemu/                 config.sh 00-install-host-deps.sh 01-create-vm.sh 02-start-vm.sh
+│   │                     03-ssh.sh 04-push-code.sh 05-run-custom-kernel.sh user-data.template
+│   └── guest/            guest-setup.sh (+ optional source builds of userspace tools)
+└── code/
+    ├── Makefile lab.env  kernel/{build-kernel.sh,make-patches.sh}
+    ├── weekN/            programs, lab scripts, modules/, patches/
+    └── tools/            shared libraries/tools if any
+```
+Zip the folder as `&lt;topic&gt;-course.zip`, send both the zip and `index.html`.
+
+## Workflow
+
+Track progress with a task list. Scaffold first:
+`scripts/new_course.sh &lt;name&gt; &lt;dest&gt;` (name = lowercase, used for the VM name and disk serials).
+If the skill folder is not on disk, clone the repo that holds this skill, or recreate the
+needed templates from `reference/`. Steps:
+
+1. **Scope.** Defaults: 8 weeks, about 6-8 h/week. The audience is a C programmer on Linux. If
+   memory or the conversation names the user&#x27;s role (e.g. a kernel developer), aim weeks 7-8 at it.
+   Ask a question only when the topic itself is ambiguous. Start working in the same reply.
+2. **Gather ground truth before writing**, as described in `reference/verification.md`:
+   - Sparse-clone the upstream sources you need (`git clone --depth 1 --filter=blob:none --sparse`)
+     at a pinned tag (kernel: latest LTS, e.g. v6.12). Grep exact function, tracepoint, Kconfig,
+     ioctl and constant names from them. Never from memory.
+   - Get struct offsets and sizes with a tiny C program using `offsetof()` against the UAPI headers.
+   - Check every reference URL with a web search; cite only what you checked.
+3. **Plan the curriculum** with the week template in `reference/course-structure.md`:
+   week 1 = background/fundamentals + lab setup, a middle progression from user-visible
+   behaviour to data structures, week 7 = kernel internals (source map, tracing, modules,
+   debug kernel + gdb), week 8 = capstone / kernel patches / upstream workflow.
+4. **Write code week by week** (see `reference/code-guidelines.md`):
+   - user space: C with `-Wall -Wextra` clean, one Makefile; Python stdlib-only, run with `python3 -I`;
+     scripts start with `set -euo pipefail`
+   - kernel space: out-of-tree modules (kprobes/kretprobes, seq_file `/proc` entries,
+     tolerant of missing symbols) from `templates/code/module_template`; kernel patches made
+     as real commits in the pinned tree and exported with `git format-patch`, verified with
+     `git apply --check`
+   - lab scripts that touch disks source `lab.env` and its serial-number guard
+5. **Verify what you can, then label what you couldn&#x27;t.** Run programs. Use loop devices and
+   the sandbox kernel when they work. Type-check against library headers when the library
+   can&#x27;t be built. Use upstream test images as *data*. Never execute downloaded binaries or
+   downloaded build scripts. The intro of `index.html` must state what was run, what was only
+   compiled or type-checked, and what was only reviewed.
+6. **Diagrams**: copy `templates/diagrams/svglib.py`, write `make_diagrams.py`, render with
+   `scripts/render_previews.sh`, look at every PNG and fix overlaps until clean. Use the colours
+   consistently: blue = user space, orange = kernel, purple = shared/on-disk structures,
+   green = success/devices, red = failure.
+7. **QEMU lab**: edit `qemu/config.sh` (VM name, scratch disks, NVMe, port forwards, cmdline
+   extras) and `TOPIC_PACKAGES` in `qemu/guest/guest-setup.sh`. Share the course over virtio-9p,
+   with rsync (`04-push-code.sh`) as the fallback.
+8. **HTML**: copy `templates/coursekit/*` into the course root, fill `course_content.py`
+   (INTRO, LAB, weeks via `week()`, REFS, APPENDIX), run `python3 build_html.py`. Embed real
+   sample outputs captured while verifying. Screenshot with `scripts/screenshot.py` and look at it.
+9. **Package**: `scripts/package.sh &lt;course-dir&gt;` cleans build products, zips the course, re-extracts
+   it to a temp dir, rebuilds, and checks the HTML parses and the scripts&#x27; syntax.
+10. **Report** in 3-5 short paragraphs: what&#x27;s in the package, what was verified and how, what
+    was not verified (and why), notable gotchas found, sources list. Don&#x27;t recap every step.
+
+## Non-negotiables
+- Every file listed in the HTML exists in the zip, and every code path in the HTML is exercised
+  by a lab step.
+- No invented API names, offsets, flags, kernel symbols or URLs.
+- Destructive lab steps run only on VM scratch disks protected by the serial guard.
+- Copyright: summarise sources in your own words; link, don&#x27;t paste.
+</code></pre></details><h2>Reference notes</h2><details class="src"><summary><code>reference/course-structure.md</code> &mdash; 41 lines <button class="copy" onclick="copyCode(event,this)">copy</button></summary><pre class="sh"><code># Course structure
+
+## Default arc (8 weeks; scale linearly for other lengths)
+
+| Week | Purpose | Typical content |
+|------|---------|-----------------|
+| 1 | Foundations + lab | the background the topic depends on (syscalls, VFS, page cache, block layer, memory ordering, ...), history and motivation, QEMU lab, first hands-on contact |
+| 2 | Core mechanism | the central data structure / ABI, explained from first principles, often with a simulator or &quot;no library&quot; implementation |
+| 3 | Primary API or format | the main user-facing API or on-disk/wire format, with a tool that reads/uses it directly |
+| 4 | Advanced features I | ordering, composition, edge cases |
+| 5 | Applied use | networking / snapshots / a realistic workload |
+| 6 | Performance or scale | tuning knobs, multi-device, benchmarks with honest methodology |
+| 7 | Kernel internals | source map, request/data path, tracepoints, bpftrace, a kprobe module, custom debug kernel + gdb |
+| 8 | Capstone | integrating project and/or kernel patches, testing (fstests, selftests), upstream workflow, security |
+
+Week 7-8 should go deeper when the user is a kernel developer (memory-management, filesystem and storage
+angles: page pinning, page cache, writeback, IOCB_NOWAIT, block layer).
+
+## Every week contains, in this order
+
+1. `&lt;div class=&quot;goals&quot;&gt;` - 2-3 sentence learning goals
+2. Background sections (`h2` numbered N.1, N.2, ...) in your own words, with tables for comparisons
+3. 1-3 diagrams via `svg()`; each diagram explains ONE idea
+4. `Lab N` with `HOST`/`GUEST` tags and exact commands (`sh()`)
+5. Expected output: real output captured while verifying (`&lt;pre class=&quot;out&quot;&gt;`), trimmed
+6. Full source listings via `src()` (key file `open_=True`)
+7. 3-4 exercises that extend the code (not trivia)
+8. `&lt;div class=&quot;check&quot;&gt;` checkpoint question the learner must be able to answer
+9. `&lt;p class=&quot;reading&quot;&gt;` reading list for the week
+
+## Front and back matter
+- Intro: who it is for, prerequisites, time budget, **verification status**, package tree, roadmap diagram, conventions
+- Lab setup section: QEMU steps 0-4, troubleshooting table
+- References: primary sources first (docs, source trees, man pages, mailing lists), then papers/articles, then books
+- Appendices: cheat sheet, feature/version timeline or key tables, glossary
+
+## Writing style
+- Explain mechanisms precisely; name real functions/structs (verified against the pinned source).
+- Prefer tables for comparisons, short paragraphs elsewhere.
+- Kernel version facts: state the version (e.g. &quot;since 5.19&quot;) only when verified.
+- Never paste long text from sources; paraphrase and link.
+</code></pre></details><details class="src"><summary><code>reference/verification.md</code> &mdash; 47 lines <button class="copy" onclick="copyCode(event,this)">copy</button></summary><pre class="sh"><code># Verification playbook (and sandbox lessons learned)
+
+The goal is that every command in the guide works. Verify in tiers, and label honestly.
+
+## Tier 1 - execute (best)
+- Build and run user-space programs locally. Pipe binary output through `cmp` against a reference.
+- Kernel features in the sandbox kernel often work: io_uring (check `/proc/sys/kernel/io_uring_disabled`),
+  loop devices + `mount -o loop` of filesystem images (btrfs worked), ioctls on a mounted fs.
+- Generate real data with the kernel itself (e.g. `BTRFS_IOC_SEND` from your own tool) and feed it to
+  your parsers; run parsers on upstream **test images used as data** (btrfs-progs `tests/*/*.raw.xz`).
+- Fault injection: corrupt copies with `dd` and check that detection/repair code paths fire.
+- Capture outputs for the HTML &quot;expected output&quot; blocks while doing this.
+
+## Tier 2 - compile / type-check
+- When a library can&#x27;t be built (e.g. liburing), fetch its headers as data, create the few generated
+  headers (e.g. `compat.h`, `*_version.h`) by hand, and run `gcc -fsyntax-only -Wall -Wextra -I...`.
+- Check against the OLDEST library version the guest distro ships (e.g. liburing 2.5 on Ubuntu 24.04)
+  and the newest; `git show &lt;tag&gt;:path` extracts old headers from a clone.
+- Kernel patches: real commits in a sparse clone of the pinned tag, `git format-patch`, then
+  `git apply --check` on a clean tree (`code/kernel/make-patches.sh`).
+
+## Tier 3 - review
+- Kernel modules (no headers in the sandbox), host QEMU scripts, scripts that need tools the sandbox lacks:
+  `bash -n`, careful reading against the pinned source, `scripts/render_previews.sh` for diagrams.
+
+## Ground truth sources (never memory)
+- Struct layouts: `scripts/struct_offsets.py &lt;header&gt; &#x27;struct:field,...&#x27;`.
+- Constants/enums: grep the UAPI header or the pinned tree (`grep -E &#x27;#define BTRFS_.*_KEY&#x27;`).
+- Function/tracepoint/Kconfig names: grep the pinned tree (`grep -n &#x27;^int btrfs_&#x27; fs/btrfs/*.c`,
+  `include/trace/events/*.h`, `Kconfig`). Mark probes on internal symbols as version-dependent.
+- URLs: web search before citing; prefer official docs, source trees, LWN, papers.
+
+## Sandbox rules that held in practice
+- Do NOT run downloaded binaries, `configure`, or downloaded Makefiles (these were denied). Clone and
+  read sources, extract headers and test data, but build only code you wrote.
+- `git clone` from GitHub works; distro package mirrors and pip usually don&#x27;t.
+- Run Python that reads downloaded data with `python3 -I` (the tools insert their own dir in sys.path).
+- Clean up: unmount loop mounts, `losetup -D`.
+
+## Gotchas found while building the reference courses
+- A tool that writes binary data to stdout must print diagnostics to stderr (`cmp` caught it).
+- `cp` reflinks by default on btrfs with recent coreutils: use `cp --reflink=never` for real copies.
+- liburing&#x27;s `io_uring_prep_statx` with `AT_EMPTY_PATH` on an fd is fragile; stat by dirfd + path.
+- Several in-flight sends on one socket may complete out of order: serialise per connection.
+- Simulators must model &quot;freed blocks stay pinned until commit&quot; or crash demos break.
+- `struct btrfs_chunk` sizeof includes one stripe (80); the base is 48 bytes. Check sizeof semantics.
+- Transaction/state enums: copy the order from the source, not from memory.
+</code></pre></details><details class="src"><summary><code>reference/code-guidelines.md</code> &mdash; 31 lines <button class="copy" onclick="copyCode(event,this)">copy</button></summary><pre class="sh"><code># Code guidelines for course material
+
+## All files
+- Header comment: week, purpose, what to observe, build line, run line.
+- SPDX line: user space `MIT`, kernel modules/patches `GPL-2.0`.
+- One concept per program; 50-350 lines; no dead code.
+
+## C (user space)
+- `-O2 -g -Wall -Wextra -Wno-unused-parameter` clean. Only `#define _GNU_SOURCE` in files that need it.
+- Use UAPI headers (`&lt;linux/...&gt;`) and little-endian accessors (`le64toh` + `memcpy`) for packed data.
+- Check every syscall; print `strerror(-res)` for io_uring-style negative errno results.
+- Diagnostics to stderr when stdout carries data.
+
+## Python
+- Standard library only; `sys.path.insert(0, dirname(__file__))` so `python3 -I` works.
+- argparse with a docstring usage that also names the equivalent upstream tool to compare with.
+- Read-only on devices/images; say so in the docstring.
+
+## Shell (lab scripts)
+- `set -euo pipefail`, source `lab.env`, use `step &quot;...&quot;` headers, `check_lab_disk`/`guarded` before anything destructive.
+- Idempotent where possible (unmount/wipe first); print what the learner should notice.
+
+## Kernel modules
+- Start from `templates/code/module_template/course_probe.c`.
+- kprobes with fallback symbol names; never fail the whole load if one symbol is missing.
+- `/proc` via `proc_create_single` + seq_file; no sleeping under spinlocks; GPL license.
+- Makefile with `KDIR ?= /lib/modules/$(uname -r)/build` and a note on building against the custom tree.
+
+## Kernel patches
+- Pinned tag (latest LTS). One logical change per patch, `Subject: subsys: ...`, body explains why and how to test,
+  &quot;Not intended for upstream&quot; for teaching patches. Produce with `make-patches.sh`; include a test script for the guest.
+</code></pre></details><h2>HTML course kit</h2><details class="src"><summary><code>templates/coursekit/coursekit.py</code> &mdash; 111 lines <button class="copy" onclick="copyCode(event,this)">copy</button></summary><pre class="sh"><code># SPDX-License-Identifier: MIT
+&quot;&quot;&quot;coursekit - turns course_content.py + diagrams/*.svg + source files into index.html.
+
+Helpers for course_content.py:
+  svg(&quot;03_name.svg&quot;, &quot;Figure caption&quot;)   inline an SVG from diagrams/
+  src(&quot;code/week1/x.c&quot;, open_=False)     embed a full source file (collapsible, copy button)
+  sh(&quot;commands&quot;)                         a shell block
+  week(n, &quot;title&quot;, html)                 register week n
+&quot;&quot;&quot;
+import html
+import os
+import re
+
+ROOT = os.environ.get(&quot;COURSE_ROOT&quot;, os.getcwd())
+WEEKS = []
+
+
+def week(num, title, body):
+    WEEKS.append((num, title, body))
+
+
+def svg(name, caption):
+    with open(os.path.join(ROOT, &quot;diagrams&quot;, name)) as f:
+        data = f.read()
+    data = re.sub(r&#x27;width=&quot;\d+&quot; height=&quot;\d+&quot;&#x27;, &#x27;style=&quot;max-width:100%;height:auto&quot;&#x27;, data, count=1)
+    return (f&#x27;&lt;figure class=&quot;diag&quot;&gt;{data}&lt;figcaption&gt;{caption} &#x27;
+            f&#x27;&lt;a href=&quot;diagrams/{name}&quot;&gt;(open SVG)&lt;/a&gt;&lt;/figcaption&gt;&lt;/figure&gt;&#x27;)
+
+
+def src(path, open_=False):
+    full = os.path.join(ROOT, path)
+    with open(full) as f:
+        text = f.read()
+    n = text.count(&quot;\n&quot;)
+    lang = &quot;c&quot; if path.endswith(&quot;.c&quot;) else &quot;sh&quot;
+    o = &quot; open&quot; if open_ else &quot;&quot;
+    return (f&#x27;&lt;details class=&quot;src&quot;{o}&gt;&lt;summary&gt;&lt;code&gt;{path}&lt;/code&gt; &amp;mdash; {n} lines &#x27;
+            f&#x27;&lt;button class=&quot;copy&quot; onclick=&quot;copyCode(event,this)&quot;&gt;copy&lt;/button&gt;&lt;/summary&gt;&#x27;
+            f&#x27;&lt;pre class=&quot;{lang}&quot;&gt;&lt;code&gt;{html.escape(text)}&lt;/code&gt;&lt;/pre&gt;&lt;/details&gt;&#x27;)
+
+
+def sh(text):
+    return f&#x27;&lt;pre class=&quot;cmd&quot;&gt;&lt;code&gt;{html.escape(text.strip())}&lt;/code&gt;&lt;/pre&gt;&#x27;
+
+
+
+CSS = &quot;&quot;&quot;
+:root{--fg:#1f2937;--mut:#6b7280;--acc:#1a56db;--bg:#ffffff;--side:#f8fafc;--code:#0f172a}
+*{box-sizing:border-box}body{margin:0;font:16px/1.6 &#x27;Segoe UI&#x27;,Helvetica,Arial,sans-serif;color:var(--fg);background:var(--bg)}
+nav{position:fixed;top:0;left:0;bottom:0;width:270px;overflow:auto;background:var(--side);border-right:1px solid #e5e7eb;padding:18px 14px;font-size:14px}
+nav h3{margin:0 0 10px;font-size:15px}nav a{display:block;color:var(--fg);text-decoration:none;padding:4px 8px;border-radius:6px}
+nav a:hover{background:#e0e7ff}nav .wk{font-weight:600;color:var(--acc)}
+main{margin-left:270px;padding:28px 48px 80px;max-width:1150px}
+h1{font-size:28px;border-bottom:2px solid #e5e7eb;padding-bottom:6px;margin-top:56px}h2{font-size:21px;margin-top:30px}
+section:first-child h1{margin-top:0}
+.lead{font-size:18px;color:#374151}
+code{font-family:&#x27;DejaVu Sans Mono&#x27;,Consolas,monospace;font-size:13.5px;background:#f1f5f9;padding:1px 4px;border-radius:4px}
+pre{background:var(--code);color:#e2e8f0;padding:14px 16px;border-radius:8px;overflow:auto;font-size:13px;line-height:1.45}
+pre code{background:none;color:inherit;padding:0;font-size:13px}
+pre.cmd{border-left:4px solid #22c55e}pre.out{background:#111827;border-left:4px solid #a78bfa}pre.tree{background:#f8fafc;color:#111;border:1px solid #e5e7eb}
+details.src{border:1px solid #cbd5e1;border-radius:8px;margin:12px 0;background:#f8fafc}
+details.src summary{cursor:pointer;padding:8px 12px;font-weight:600}details.src pre{margin:0;border-radius:0 0 8px 8px;max-height:720px}
+button.copy{float:right;font-size:12px;border:1px solid #94a3b8;background:#fff;border-radius:5px;cursor:pointer}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14.5px}th,td{border:1px solid #e5e7eb;padding:7px 10px;text-align:left;vertical-align:top}
+th{background:#f1f5f9}
+figure.diag{margin:18px 0;text-align:center}figure.diag svg{border:1px solid #e5e7eb;border-radius:10px}
+figcaption{font-size:13.5px;color:var(--mut);margin-top:6px}
+.goals,.check,.note{padding:12px 16px;border-radius:8px;margin:14px 0}
+.goals{background:#eff6ff;border-left:5px solid #1a56db}.check{background:#ecfdf5;border-left:5px solid #15803d}
+.note{background:#fffbeb;border-left:5px solid #d97706}.reading{color:#374151;font-size:15px}
+.tag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:10px;vertical-align:middle}
+.tag.host{background:#dbeafe;color:#1e40af}.tag.guest{background:#dcfce7;color:#166534}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.card{background:#f8fafc;border:1px solid #e5e7eb;border-radius:10px;padding:14px;font-size:14.5px}
+kbd{border:1px solid #94a3b8;border-radius:4px;padding:0 5px;font-size:13px;background:#fff}
+dt{font-weight:600;margin-top:8px}
+@media (max-width:900px){nav{display:none}main{margin-left:0;padding:16px}.cards{grid-template-columns:1fr}}
+@media print{nav{display:none}main{margin:0}details.src{page-break-inside:auto}}
+&quot;&quot;&quot;
+
+JS = &quot;&quot;&quot;
+function copyCode(e,btn){e.preventDefault();e.stopPropagation();
+ const t=btn.closest(&#x27;details&#x27;).querySelector(&#x27;pre code&#x27;).innerText;
+ navigator.clipboard.writeText(t).then(()=&gt;{btn.textContent=&#x27;copied&#x27;;setTimeout(()=&gt;btn.textContent=&#x27;copy&#x27;,1200)});}
+&quot;&quot;&quot;
+
+
+
+
+def build(C):
+    nav = [f&#x27;&lt;nav&gt;&lt;h3&gt;{C.NAV_TITLE}&lt;/h3&gt;&#x27;, &#x27;&lt;a href=&quot;#intro&quot;&gt;Introduction&lt;/a&gt;&#x27;]
+    if C.LAB:
+        nav.append(&#x27;&lt;a href=&quot;#lab&quot;&gt;Lab setup (QEMU)&lt;/a&gt;&#x27;)
+    body = [C.INTRO, C.LAB]
+    WEEKS.sort(key=lambda w: w[0])
+    for num, title, content in WEEKS:
+        nav.append(f&#x27;&lt;a href=&quot;#week{num}&quot;&gt;&lt;span class=&quot;wk&quot;&gt;Week {num}&lt;/span&gt; &amp;middot; {title}&lt;/a&gt;&#x27;)
+        body.append(f&#x27;&lt;section id=&quot;week{num}&quot;&gt;&lt;h1&gt;Week {num} &amp;ndash; {title}&lt;/h1&gt;{content}&lt;/section&gt;&#x27;)
+    nav += [&#x27;&lt;a href=&quot;#refs&quot;&gt;Reference materials&lt;/a&gt;&#x27;] + ([&#x27;&lt;a href=&quot;#appendix&quot;&gt;Appendices&lt;/a&gt;&#x27;] if C.APPENDIX else []) + [&#x27;&lt;/nav&gt;&#x27;]
+    body.append(C.REFS)
+    body.append(C.APPENDIX)
+    page = (f&#x27;&lt;!DOCTYPE html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&#x27;
+            f&#x27;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&#x27;
+            f&#x27;&lt;title&gt;{C.TITLE}&lt;/title&gt;&lt;style&gt;{CSS}&lt;/style&gt;&lt;/head&gt;&#x27;
+            f&#x27;&lt;body&gt;{&quot;&quot;.join(nav)}&lt;main&gt;{&quot;&quot;.join(body)}&#x27;
+            f&#x27;&lt;footer style=&quot;margin-top:60px;color:#6b7280;font-size:13px&quot;&gt;Generated by build_html.py. &#x27;
+            f&#x27;{C.LICENSE}&lt;/footer&gt;&lt;/main&gt;&lt;script&gt;{JS}&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;\n&#x27;)
+    with open(os.path.join(ROOT, &quot;index.html&quot;), &quot;w&quot;) as f:
+        f.write(page)
+    print(&quot;index.html written,&quot;, len(page) // 1024, &quot;KiB&quot;)
+
+
+</code></pre></details><details class="src"><summary><code>templates/coursekit/build_html.py</code> &mdash; 14 lines <button class="copy" onclick="copyCode(event,this)">copy</button></summary><pre class="sh"><code>#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+&quot;&quot;&quot;Regenerate index.html from course_content.py. Run from anywhere:  python3 build_html.py&quot;&quot;&quot;
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+os.environ[&quot;COURSE_ROOT&quot;] = HERE
+sys.path.insert(0, HERE)
+
+import coursekit            # noqa: E402
+import course_content       # noqa: E402  (registers weeks via coursekit.week)
+
+coursekit.build(course_content)
+</code></pre></details><details class="src"><summary><code>templates/coursekit/course_content.py</code> &mdash; 78 lines <button class="copy" onclick="copyCode(event,this)">copy</button></summary><pre class="sh"><code># SPDX-License-Identifier: MIT
+&quot;&quot;&quot;Course text. Everything here is HTML (plus helper calls). Fill each section, keep the
+structure. See reference/course-structure.md for what every week must contain.
+
+Helpers: svg(file, caption)  src(path, open_=False)  sh(commands)  week(n, title, html)
+Section ids used by the navigation: intro, lab, week1..weekN, refs, appendix.
+&quot;&quot;&quot;
+from coursekit import svg, src, sh, week  # noqa: F401
+
+TITLE = &quot;TOPIC &amp;ndash; 8-week course&quot;
+NAV_TITLE = &quot;TOPIC course&quot;
+LICENSE = &quot;User-space code: MIT. Kernel modules and patches: GPL-2.0.&quot;
+
+INTRO = f&quot;&quot;&quot;
+&lt;section id=&quot;intro&quot;&gt;
+&lt;h1&gt;TOPIC: from fundamentals to kernel internals&lt;/h1&gt;
+&lt;p class=&quot;lead&quot;&gt;One-paragraph promise of the course.&lt;/p&gt;
+&lt;div class=&quot;cards&quot;&gt;
+&lt;div class=&quot;card&quot;&gt;&lt;b&gt;Who it is for&lt;/b&gt;&lt;br&gt;...&lt;/div&gt;
+&lt;div class=&quot;card&quot;&gt;&lt;b&gt;What you need&lt;/b&gt;&lt;br&gt;Linux x86-64 host with KVM, N GB disk, 4 GB RAM.&lt;/div&gt;
+&lt;div class=&quot;card&quot;&gt;&lt;b&gt;Time budget&lt;/b&gt;&lt;br&gt;About 6&amp;ndash;8 hours a week.&lt;/div&gt;
+&lt;/div&gt;
+&lt;h2&gt;Verification status&lt;/h2&gt;
+&lt;p&gt;State exactly what was executed, what was only compiled or type-checked, and what was only reviewed.&lt;/p&gt;
+&lt;h2&gt;Package layout&lt;/h2&gt;
+&lt;pre class=&quot;tree&quot;&gt;&lt;code&gt;TOPIC-course/ ...&lt;/code&gt;&lt;/pre&gt;
+{svg(&quot;00_roadmap.svg&quot;, &quot;Figure 0 &amp;ndash; Roadmap.&quot;)}
+&lt;p&gt;&lt;span class=&quot;tag host&quot;&gt;HOST&lt;/span&gt; = your machine, &lt;span class=&quot;tag guest&quot;&gt;GUEST&lt;/span&gt; = inside the QEMU VM.&lt;/p&gt;
+&lt;/section&gt;
+&quot;&quot;&quot;
+
+LAB = f&quot;&quot;&quot;
+&lt;section id=&quot;lab&quot;&gt;
+&lt;h1&gt;Lab setup: the QEMU environment&lt;/h1&gt;
+{svg(&quot;01_qemu_lab.svg&quot;, &quot;Figure L &amp;ndash; The lab VM.&quot;)}
+&lt;h2&gt;Step 1 &amp;ndash; host packages &lt;span class=&quot;tag host&quot;&gt;HOST&lt;/span&gt;&lt;/h2&gt;
+{sh(&quot;cd qemu &amp;&amp; ./00-install-host-deps.sh&quot;)}
+&lt;h2&gt;Step 2 &amp;ndash; create the VM &lt;span class=&quot;tag host&quot;&gt;HOST&lt;/span&gt;&lt;/h2&gt;
+{sh(&quot;./01-create-vm.sh&quot;)}
+&lt;h2&gt;Step 3 &amp;ndash; boot and log in &lt;span class=&quot;tag host&quot;&gt;HOST&lt;/span&gt;&lt;/h2&gt;
+{sh(&quot;./02-start-vm.sh      # quit: Ctrl-a x&quot; + chr(10) + &quot;./03-ssh.sh&quot;)}
+&lt;h2&gt;Step 4 &amp;ndash; guest setup &lt;span class=&quot;tag guest&quot;&gt;GUEST&lt;/span&gt;&lt;/h2&gt;
+{sh(&quot;sudo /mnt/course/qemu/guest/guest-setup.sh&quot; + chr(10) + &quot;cd /mnt/course/code &amp;&amp; make&quot;)}
+&lt;h2&gt;Troubleshooting&lt;/h2&gt;
+&lt;table&gt;&lt;tr&gt;&lt;th&gt;Symptom&lt;/th&gt;&lt;th&gt;Fix&lt;/th&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;...&lt;/td&gt;&lt;td&gt;...&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+&lt;/section&gt;
+&quot;&quot;&quot;
+
+week(1, &quot;Fundamentals and first contact&quot;, f&quot;&quot;&quot;
+&lt;div class=&quot;goals&quot;&gt;&lt;b&gt;Goals.&lt;/b&gt; ...&lt;/div&gt;
+&lt;h2&gt;1.1 Background topic&lt;/h2&gt;
+&lt;p&gt;Explain the background in your own words.&lt;/p&gt;
+&lt;h2&gt;Lab 1 &lt;span class=&quot;tag guest&quot;&gt;GUEST&lt;/span&gt;&lt;/h2&gt;
+{sh(&quot;cd /mnt/course/code/week1 &amp;&amp; make &amp;&amp; ./hello&quot;)}
+&lt;p&gt;Expected output (captured while verifying):&lt;/p&gt;
+&lt;pre class=&quot;out&quot;&gt;&lt;code&gt;hello from week 1&lt;/code&gt;&lt;/pre&gt;
+{src(&quot;code/week1/hello.c&quot;, open_=True)}
+&lt;h2&gt;Exercises&lt;/h2&gt;
+&lt;ol&gt;&lt;li&gt;...&lt;/li&gt;&lt;/ol&gt;
+&lt;div class=&quot;check&quot;&gt;&lt;b&gt;Checkpoint.&lt;/b&gt; ...&lt;/div&gt;
+&lt;p class=&quot;reading&quot;&gt;&lt;b&gt;Reading:&lt;/b&gt; ...&lt;/p&gt;
+&quot;&quot;&quot;)
+
+# week(2, ...) ... week(8, ...)
+
+REFS = &quot;&quot;&quot;
+&lt;section id=&quot;refs&quot;&gt;
+&lt;h1&gt;Reference materials&lt;/h1&gt;
+&lt;ul&gt;&lt;li&gt;&lt;a href=&quot;https://example.org/&quot;&gt;Verified link&lt;/a&gt; &amp;ndash; why it is useful&lt;/li&gt;&lt;/ul&gt;
+&lt;/section&gt;
+&quot;&quot;&quot;
+
+APPENDIX = &quot;&quot;&quot;
+&lt;section id=&quot;appendix&quot;&gt;
+&lt;h1&gt;Appendix A &amp;ndash; Cheat sheet&lt;/h1&gt;
+&lt;h1&gt;Appendix B &amp;ndash; Glossary&lt;/h1&gt;
+&lt;/section&gt;
+&quot;&quot;&quot;
+</code></pre></details><h2>Diagram kit</h2><details class="src"><summary><code>templates/diagrams/svglib.py</code> &mdash; 89 lines <button class="copy" onclick="copyCode(event,this)">copy</button></summary><pre class="sh"><code>#!/usr/bin/env python3
+&quot;&quot;&quot;btrfs course block diagrams (SVG). Run: python3 make_diagrams.py&quot;&quot;&quot;
+from html import escape
+import os
+
+OUT = os.path.dirname(os.path.abspath(__file__))
+
+C = {
+    &quot;user&quot;: (&quot;#e8f0fe&quot;, &quot;#1a56db&quot;),
+    &quot;kern&quot;: (&quot;#fff1e0&quot;, &quot;#c2570c&quot;),
+    &quot;shm&quot;: (&quot;#f3e8ff&quot;, &quot;#7e22ce&quot;),
+    &quot;ok&quot;: (&quot;#e7f6ec&quot;, &quot;#15803d&quot;),
+    &quot;bad&quot;: (&quot;#fde8e8&quot;, &quot;#b91c1c&quot;),
+    &quot;gray&quot;: (&quot;#f3f4f6&quot;, &quot;#4b5563&quot;),
+    &quot;dev&quot;: (&quot;#ecfeff&quot;, &quot;#0e7490&quot;),
+}
+
+STYLE = &quot;&quot;&quot;&lt;style&gt;
+text{font-family:&#x27;Segoe UI&#x27;,Helvetica,Arial,sans-serif;fill:#1f2937}
+.t{font-size:13px}.s{font-size:11px}.h{font-size:16px;font-weight:700}
+.b{font-weight:600}.m{font-family:&#x27;DejaVu Sans Mono&#x27;,Consolas,monospace;font-size:11.5px}
+.ttl{font-size:19px;font-weight:700}
+&lt;/style&gt;&quot;&quot;&quot;
+
+
+class SVG:
+    def __init__(self, w, h, title):
+        self.w, self.h = w, h
+        self.parts = []
+        self.title = title
+        self.text(w / 2, 28, title, cls=&quot;ttl&quot;, anchor=&quot;middle&quot;)
+
+    def rect(self, x, y, w, h, kind=&quot;gray&quot;, rx=8, dash=False, sw=1.6):
+        fill, stroke = C[kind]
+        d = &#x27; stroke-dasharray=&quot;6 4&quot;&#x27; if dash else &quot;&quot;
+        self.parts.append(
+            f&#x27;&lt;rect x=&quot;{x}&quot; y=&quot;{y}&quot; width=&quot;{w}&quot; height=&quot;{h}&quot; rx=&quot;{rx}&quot; fill=&quot;{fill}&quot; stroke=&quot;{stroke}&quot; stroke-width=&quot;{sw}&quot;{d}/&gt;&#x27;)
+
+    def text(self, x, y, s, cls=&quot;t&quot;, anchor=&quot;start&quot;, color=None, weight=None):
+        st = f&#x27; fill=&quot;{color}&quot;&#x27; if color else &quot;&quot;
+        st += f&#x27; font-weight=&quot;{weight}&quot;&#x27; if weight else &quot;&quot;
+        self.parts.append(f&#x27;&lt;text x=&quot;{x}&quot; y=&quot;{y}&quot; class=&quot;{cls}&quot; text-anchor=&quot;{anchor}&quot;{st}&gt;{escape(s)}&lt;/text&gt;&#x27;)
+
+    def box(self, x, y, w, h, lines, kind=&quot;gray&quot;, cls=&quot;t&quot;, dash=False, bold_first=True):
+        self.rect(x, y, w, h, kind, dash=dash)
+        n = len(lines)
+        lh = 16 if cls != &quot;m&quot; else 15
+        y0 = y + h / 2 - (n - 1) * lh / 2 + 4.5
+        for i, ln in enumerate(lines):
+            c = cls + (&quot; b&quot; if (i == 0 and bold_first and n &gt; 1) else &quot;&quot;)
+            self.text(x + w / 2, y0 + i * lh, ln, cls=c, anchor=&quot;middle&quot;)
+
+    def arrow(self, x1, y1, x2, y2, label=None, color=&quot;#374151&quot;, dash=False, lx=None, ly=None,
+              anchor=&quot;middle&quot;, lcls=&quot;s&quot;):
+        d = &#x27; stroke-dasharray=&quot;5 4&quot;&#x27; if dash else &quot;&quot;
+        mid = f&quot;a{abs(hash(color)) % 100000}&quot;
+        self.parts.append(
+            f&#x27;&lt;line x1=&quot;{x1}&quot; y1=&quot;{y1}&quot; x2=&quot;{x2}&quot; y2=&quot;{y2}&quot; stroke=&quot;{color}&quot; stroke-width=&quot;1.7&quot;{d} marker-end=&quot;url(#{mid})&quot;/&gt;&#x27;)
+        self.markers.add((mid, color))
+        if label:
+            self.text(lx if lx is not None else (x1 + x2) / 2 + 4,
+                      ly if ly is not None else (y1 + y2) / 2 - 4, label, cls=lcls, anchor=anchor)
+
+    def path(self, d, color=&quot;#374151&quot;, dash=False, arrow=True):
+        mid = f&quot;a{abs(hash(color)) % 100000}&quot;
+        da = &#x27; stroke-dasharray=&quot;5 4&quot;&#x27; if dash else &quot;&quot;
+        me = f&#x27; marker-end=&quot;url(#{mid})&quot;&#x27; if arrow else &quot;&quot;
+        self.parts.append(f&#x27;&lt;path d=&quot;{d}&quot; fill=&quot;none&quot; stroke=&quot;{color}&quot; stroke-width=&quot;1.7&quot;{da}{me}/&gt;&#x27;)
+        self.markers.add((mid, color))
+
+    markers = set()
+
+    def save(self, name):
+        defs = &quot;&quot;.join(
+            f&#x27;&lt;marker id=&quot;{m}&quot; viewBox=&quot;0 0 10 10&quot; refX=&quot;9&quot; refY=&quot;5&quot; markerWidth=&quot;7&quot; markerHeight=&quot;7&quot; orient=&quot;auto-start-reverse&quot;&gt;&lt;path d=&quot;M0,0 L10,5 L0,10 z&quot; fill=&quot;{c}&quot;/&gt;&lt;/marker&gt;&#x27;
+            for m, c in sorted(self.markers))
+        svg = (f&#x27;&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 {self.w} {self.h}&quot; width=&quot;{self.w}&quot; height=&quot;{self.h}&quot; role=&quot;img&quot; aria-label=&quot;{escape(self.title)}&quot;&gt;&#x27;
+               f&#x27;{STYLE}&lt;defs&gt;{defs}&lt;/defs&gt;&lt;rect width=&quot;100%&quot; height=&quot;100%&quot; fill=&quot;#ffffff&quot;/&gt;&#x27; + &quot;&quot;.join(self.parts) + &quot;&lt;/svg&gt;\n&quot;)
+        with open(os.path.join(OUT, name), &quot;w&quot;) as f:
+            f.write(svg)
+        SVG.markers = set()
+
+
+def legend(s, x, y, items):
+    for i, (kind, label) in enumerate(items):
+        s.rect(x + i * 150, y, 16, 14, kind, rx=3)
+        s.text(x + i * 150 + 22, y + 11.5, label, cls=&quot;s&quot;)
+
+
+</code></pre></details><details class="src"><summary><code>templates/diagrams/make_diagrams.py</code> &mdash; 102 lines <button class="copy" onclick="copyCode(event,this)">copy</button></summary><pre class="sh"><code>#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+&quot;&quot;&quot;Course diagrams. Edit the CONFIG section and add one function per concept diagram.
+Run: python3 make_diagrams.py   then  ../scripts/render_previews.sh .  and LOOK at the PNGs.
+
+svglib API (see svglib.py):
+  s = SVG(width, height, &quot;Title&quot;)
+  s.box(x, y, w, h, [&quot;Bold first line&quot;, &quot;second line&quot;], kind, cls=&quot;s&quot;|&quot;t&quot;|&quot;m&quot;, dash=False)
+  s.rect(x, y, w, h, kind, dash=False)          s.text(x, y, &quot;txt&quot;, cls=&quot;s&quot;, anchor=&quot;middle&quot;)
+  s.arrow(x1, y1, x2, y2, label=None, color=..., dash=False, lx=, ly=)
+  s.path(&quot;M x y C ...&quot;, color=..., dash=False, arrow=True)
+  legend(s, x, y, [(kind, label), ...])          s.save(&quot;NN_name.svg&quot;)
+kinds: user (blue), kern (orange), shm (purple), ok (green), bad (red), gray, dev (teal)
+Layout rules: ~6.5 px per char at 11 px font; keep text out of arrow paths; route long
+connections with s.path() or a &quot;bus&quot; line; leave 15 px margins.
+&quot;&quot;&quot;
+import os
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from svglib import SVG, legend  # noqa: E402
+
+# ----------------------------------------------------------------- CONFIG
+ROADMAP_TITLE = &quot;8-Week Roadmap: TOPIC&quot;
+WEEKS = [  # (title, [3 bullets], kind)
+    (&quot;Foundations&quot;, [&quot;background 1&quot;, &quot;background 2&quot;, &quot;QEMU lab setup&quot;], &quot;gray&quot;),
+    (&quot;Core concepts&quot;, [&quot;...&quot;, &quot;...&quot;, &quot;...&quot;], &quot;shm&quot;),
+    (&quot;API basics&quot;, [&quot;...&quot;, &quot;...&quot;, &quot;...&quot;], &quot;user&quot;),
+    (&quot;Advanced API&quot;, [&quot;...&quot;, &quot;...&quot;, &quot;...&quot;], &quot;user&quot;),
+    (&quot;Applied topic&quot;, [&quot;...&quot;, &quot;...&quot;, &quot;...&quot;], &quot;ok&quot;),
+    (&quot;Performance&quot;, [&quot;...&quot;, &quot;...&quot;, &quot;...&quot;], &quot;ok&quot;),
+    (&quot;Kernel internals&quot;, [&quot;source map&quot;, &quot;tracing, modules&quot;, &quot;debug kernel + gdb&quot;], &quot;kern&quot;),
+    (&quot;Capstone&quot;, [&quot;project&quot;, &quot;kernel patch&quot;, &quot;upstream workflow&quot;], &quot;kern&quot;),
+]
+LEGEND = [(&quot;gray&quot;, &quot;background&quot;), (&quot;shm&quot;, &quot;data structures&quot;), (&quot;user&quot;, &quot;user-visible&quot;),
+          (&quot;ok&quot;, &quot;applied&quot;), (&quot;kern&quot;, &quot;kernel side&quot;)]
+LAB = dict(
+    course_dir=&quot;TOPIC-course/&quot;, lab_dir=&quot;~/TOPIC-lab/vm/&quot;,
+    host_files=[&quot;base.img + guest.qcow2&quot;, &quot;extra disks&quot;, &quot;seed.img (cloud-init)&quot;],
+    guest_items=[(&quot;/mnt/course&quot;, &quot;virtio-9p&quot;), (&quot;/dev/vda&quot;, &quot;system disk&quot;),
+                 (&quot;extra devices&quot;, &quot;e.g. NVMe or scratch disks&quot;)],
+    guest_right=[(&quot;sshd :22&quot;, &quot;&lt;- host :2222&quot;), (&quot;tools&quot;, &quot;installed by guest-setup.sh&quot;),
+                 (&quot;service :8080&quot;, &quot;&lt;- host :8080&quot;)],
+)
+
+
+# ----------------------------------------------------------------- standard diagrams
+def roadmap():
+    s = SVG(900, 470, ROADMAP_TITLE)
+    for i, (t, items, k) in enumerate(WEEKS):
+        col, row = i % 4, i // 4
+        x, y = 30 + col * 215, 60 + row * 200
+        s.rect(x, y, 195, 170, k)
+        s.text(x + 97, y + 26, f&quot;Week {i + 1}&quot;, cls=&quot;h&quot;, anchor=&quot;middle&quot;)
+        s.text(x + 97, y + 48, t, cls=&quot;t b&quot;, anchor=&quot;middle&quot;)
+        for j, it in enumerate(items):
+            s.text(x + 16, y + 82 + j * 24, &quot;• &quot; + it, cls=&quot;t&quot;)
+        if col &lt; 3:
+            s.arrow(x + 195, y + 85, x + 215, y + 85)
+    s.path(&quot;M 785 230 C 840 245, 840 250, 830 255 L 140 250 L 128 258&quot;, dash=True)
+    legend(s, 120, 445, LEGEND)
+    s.save(&quot;00_roadmap.svg&quot;)
+
+
+def qemu_lab():
+    s = SVG(960, 440, &quot;The QEMU lab&quot;)
+    s.rect(15, 50, 930, 375, &quot;gray&quot;, rx=12)
+    s.text(30, 75, &quot;HOST (Linux with KVM)&quot;, cls=&quot;t b&quot;)
+    s.box(35, 95, 250, 90, [LAB[&quot;course_dir&quot;], &quot;code/ qemu/ index.html&quot;, &quot;(shared read-write)&quot;], &quot;user&quot;, cls=&quot;s&quot;)
+    s.box(35, 205, 250, 100, [LAB[&quot;lab_dir&quot;]] + LAB[&quot;host_files&quot;], &quot;dev&quot;, cls=&quot;s&quot;)
+    s.box(35, 325, 250, 80, [&quot;custom kernel (week 7)&quot;, &quot;bzImage -&gt; -kernel&quot;, &quot;vmlinux -&gt; gdb :1234&quot;], &quot;kern&quot;, cls=&quot;s&quot;)
+    s.rect(320, 95, 605, 310, &quot;kern&quot;, rx=12)
+    s.text(335, 118, &quot;qemu-system-x86_64 -enable-kvm  -&gt;  GUEST Ubuntu 24.04&quot;, cls=&quot;t b&quot;, color=&quot;#c2570c&quot;)
+    for i, (a, b) in enumerate(LAB[&quot;guest_items&quot;]):
+        s.box(345, 135 + i * 85, 260, 65, [a, b], &quot;dev&quot; if i else &quot;user&quot;, cls=&quot;s&quot;)
+    for i, (a, b) in enumerate(LAB[&quot;guest_right&quot;]):
+        s.box(630, 135 + i * 85, 275, 65, [a, b], &quot;ok&quot;, cls=&quot;s&quot;)
+    s.arrow(285, 140, 343, 165, color=&quot;#1a56db&quot;)
+    s.arrow(285, 255, 343, 335, color=&quot;#0e7490&quot;)
+    s.save(&quot;01_qemu_lab.svg&quot;)
+
+
+# ----------------------------------------------------------------- concept diagrams
+def example_concept():
+    &quot;&quot;&quot;Copy this pattern: one idea per diagram, 3-7 boxes, labelled arrows, 2-4 bullet notes.&quot;&quot;&quot;
+    s = SVG(960, 300, &quot;Example: request flow&quot;)
+    s.rect(15, 45, 930, 80, &quot;user&quot;, rx=10)
+    s.text(28, 65, &quot;user space&quot;, cls=&quot;t b&quot;, color=&quot;#1a56db&quot;)
+    s.box(60, 75, 180, 40, [&quot;application&quot;], &quot;user&quot;, cls=&quot;s&quot;)
+    s.rect(15, 165, 930, 80, &quot;kern&quot;, rx=10)
+    s.text(28, 185, &quot;kernel&quot;, cls=&quot;t b&quot;, color=&quot;#c2570c&quot;)
+    s.box(60, 195, 180, 40, [&quot;subsystem&quot;], &quot;kern&quot;, cls=&quot;s&quot;)
+    s.box(700, 195, 180, 40, [&quot;device&quot;], &quot;dev&quot;, cls=&quot;s&quot;)
+    s.arrow(150, 115, 150, 193, label=&quot;syscall&quot;, lx=156, ly=155, anchor=&quot;start&quot;)
+    s.arrow(240, 215, 698, 215, label=&quot;bio / request&quot;)
+    s.text(30, 280, &quot;• replace with a real concept; keep labels short&quot;, cls=&quot;s&quot;)
+    s.save(&quot;02_example_concept.svg&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    for fn in (roadmap, qemu_lab, example_concept):
+        fn()
+    print(&quot;diagrams written&quot;)
+</code></pre></details><h2>QEMU lab templates</h2><details class="src"><summary><code>templates/qemu/config.sh</code> &mdash; 30 lines <button class="copy" onclick="copyCode(event,this)">copy</button></summary><pre class="sh"><code># Lab VM configuration - sourced by every qemu/*.sh script. Edit for each course.
+NAME=topic                       # VM and lab directory name: ~/${NAME}-lab
+LAB=${LAB:-$HOME/${NAME}-lab}
+VM=$LAB/vm
+CPUS=4
+MEM=4G
+SSH_PORT=${PORT:-2222}           # host port forwarded to guest :22
+EXTRA_FWD=&quot;hostfwd=tcp::8080-:8080&quot;   # more forwards, comma-separated, or empty
+SCRATCH_DISKS=0                  # N virtio scratch disks (serial ${NAME}lab1..N) for destructive labs
+SCRATCH_SIZE=4G
+NVME_SIZE=0                      # e.g. 2G to attach an emulated NVMe SSD (/dev/nvme0n1, /dev/ng0n1)
+KERNEL_CMDLINE_EXTRA=&quot;&quot;          # e.g. &quot;nvme.poll_queues=2&quot; (custom kernel boot)
+IMG_URL=https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img
+COURSE_DIR=$(cd &quot;$(dirname &quot;${BASH_SOURCE[0]}&quot;)/..&quot; &amp;&amp; pwd)
+
+# QEMU device arguments derived from the settings above (used by start scripts)
+qemu_devices() {
+  local args=&quot;&quot; i
+  for ((i = 1; i &lt;= SCRATCH_DISKS; i++)); do
+    args=&quot;$args -drive file=$VM/scratch$i.img,if=none,id=s$i,format=raw&quot;
+    args=&quot;$args -device virtio-blk-pci,drive=s$i,serial=${NAME}lab$i&quot;
+  done
+  if [ &quot;$NVME_SIZE&quot; != 0 ]; then
+    args=&quot;$args -drive file=$VM/nvme.img,if=none,id=nvm,format=raw -device nvme,serial=${NAME}nvme,drive=nvm&quot;
+  fi
+  args=&quot;$args -virtfs local,path=$COURSE_DIR,mount_tag=course,security_model=none,id=course&quot;
+  args=&quot;$args -nic user,hostfwd=tcp::$SSH_PORT-:22${EXTRA_FWD:+,$EXTRA_FWD}&quot;
+  echo &quot;$args&quot;
+}
+accel() { if [ -w /dev/kvm ]; then echo &quot;-enable-kvm -cpu host&quot;; else echo &quot;-accel tcg&quot;; fi; }
+</code></pre></details><details class="src"><summary><code>templates/qemu/00-install-host-deps.sh</code> &mdash; 8 lines <button class="copy" onclick="copyCode(event,this)">copy</button></summary><pre class="sh"><code>#!/bin/bash
+# Step 0 (HOST): install QEMU + helpers. Ubuntu/Debian host.
+# Fedora: sudo dnf install qemu-system-x86 qemu-img cloud-utils wget rsync
+set -euo pipefail
+sudo apt-get update
+sudo apt-get install -y qemu-system-x86 qemu-utils cloud-image-utils wget openssh-client rsync
+if [ -e /dev/kvm ]; then sudo usermod -aG kvm &quot;$USER&quot; &amp;&amp; echo &quot;added $USER to kvm (log out/in once)&quot;
+else echo &quot;WARNING: no /dev/kvm - QEMU will use slow TCG emulation&quot;; fi
+</code></pre></details><details class="src"><summary><code>templates/qemu/01-create-vm.sh</code> &mdash; 17 lines <button class="copy" onclick="copyCode(event,this)">copy</button></summary><pre class="sh"><code>#!/bin/bash
+# Step 1 (HOST): base image + CoW overlay, optional scratch/NVMe disks, cloud-init seed.
+set -euo pipefail
+source &quot;$(dirname &quot;$0&quot;)/config.sh&quot;
+HERE=$(cd &quot;$(dirname &quot;$0&quot;)&quot; &amp;&amp; pwd)
+mkdir -p &quot;$VM&quot;; cd &quot;$VM&quot;
+[ -f base.img ]    || wget -O base.img &quot;$IMG_URL&quot;
+[ -f guest.qcow2 ] || qemu-img create -f qcow2 -F qcow2 -b base.img guest.qcow2 20G
+for ((i = 1; i &lt;= SCRATCH_DISKS; i++)); do [ -f scratch$i.img ] || truncate -s &quot;$SCRATCH_SIZE&quot; scratch$i.img; done
+if [ &quot;$NVME_SIZE&quot; != 0 ] &amp;&amp; [ ! -f nvme.img ]; then qemu-img create -f raw nvme.img &quot;$NVME_SIZE&quot;; fi
+KEY=&quot;&quot;
+for k in ~/.ssh/id_ed25519.pub ~/.ssh/id_rsa.pub; do [ -f &quot;$k&quot; ] &amp;&amp; KEY=$(cat &quot;$k&quot;) &amp;&amp; break; done
+if [ -n &quot;$KEY&quot; ]; then sed &quot;s|__SSH_KEY__|${KEY}|; s|__NAME__|${NAME}|&quot; &quot;$HERE/user-data.template&quot; &gt; user-data
+else grep -v -e ssh_authorized_keys -e __SSH_KEY__ &quot;$HERE/user-data.template&quot; | sed &quot;s|__NAME__|${NAME}|&quot; &gt; user-data; fi
+printf &#x27;instance-id: %s-lab\nlocal-hostname: %s-lab\n&#x27; &quot;$NAME&quot; &quot;$NAME&quot; &gt; meta-data
+cloud-localds seed.img user-data meta-data
+ls -lh &quot;$VM&quot;
+</code></pre></details><details class="src"><summary><code>templates/qemu/02-start-vm.sh</code> &mdash; 8 lines <button class="copy" onclick="copyCode(event,this)">copy</button></summary><pre class="sh"><code>#!/bin/bash
+# Step 2 (HOST): boot the VM with the distro kernel. Quit QEMU: Ctrl-a x
+set -euo pipefail
+source &quot;$(dirname &quot;$0&quot;)/config.sh&quot;
+exec qemu-system-x86_64 $(accel) -smp &quot;$CPUS&quot; -m &quot;$MEM&quot; \
+  -drive file=&quot;$VM/guest.qcow2&quot;,if=virtio,format=qcow2 \
+  -drive file=&quot;$VM/seed.img&quot;,if=virtio,format=raw \
+  $(qemu_devices) -nographic
+</code></pre></details><details class="src"><summary><code>templates/qemu/03-ssh.sh</code> &mdash; 4 lines <button class="copy" onclick="copyCode(event,this)">copy</button></summary><pre class="sh"><code>#!/bin/bash
+# Step 3 (HOST): ssh into the guest (ubuntu/ubuntu). PORT=... for a second VM.
+source &quot;$(dirname &quot;$0&quot;)/config.sh&quot;
+exec ssh -p &quot;$SSH_PORT&quot; -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null ubuntu@localhost &quot;$@&quot;
+</code></pre></details><details class="src"><summary><code>templates/qemu/04-push-code.sh</code> &mdash; 7 lines <button class="copy" onclick="copyCode(event,this)">copy</button></summary><pre class="sh"><code>#!/bin/bash
+# Fallback (HOST): copy the course to guest:~/course when the 9p share is not available.
+set -euo pipefail
+source &quot;$(dirname &quot;$0&quot;)/config.sh&quot;
+rsync -az -e &quot;ssh -p $SSH_PORT -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null&quot; \
+  &quot;$COURSE_DIR/&quot; ubuntu@localhost:course/
+echo &quot;copied to guest:~/course&quot;
+</code></pre></details><details class="src"><summary><code>templates/qemu/05-run-custom-kernel.sh</code> &mdash; 15 lines <button class="copy" onclick="copyCode(event,this)">copy</button></summary><pre class="sh"><code>#!/bin/bash
+# Week 7/8 (HOST): boot the same disks with YOUR kernel (built by code/kernel/build-kernel.sh).
+#   ./05-run-custom-kernel.sh        normal boot (ssh on port SSH_PORT+1)
+#   ./05-run-custom-kernel.sh gdb    halted, gdb stub on :1234:
+#      gdb vmlinux -ex &#x27;target remote :1234&#x27; -ex &#x27;hbreak &lt;function&gt;&#x27; -ex c
+set -euo pipefail
+source &quot;$(dirname &quot;$0&quot;)/config.sh&quot;
+SSH_PORT=$((SSH_PORT + 1))
+KERNEL=${KERNEL:-$LAB/linux/arch/x86/boot/bzImage}
+EXTRA=&quot;&quot;; [ &quot;${1:-}&quot; = gdb ] &amp;&amp; EXTRA=&quot;-s -S&quot;
+exec qemu-system-x86_64 $(accel) -smp &quot;$CPUS&quot; -m &quot;$MEM&quot; $EXTRA \
+  -kernel &quot;$KERNEL&quot; -append &quot;root=/dev/vda1 rw console=ttyS0 nokaslr $KERNEL_CMDLINE_EXTRA&quot; \
+  -drive file=&quot;$VM/guest.qcow2&quot;,if=virtio,format=qcow2 \
+  -drive file=&quot;$VM/seed.img&quot;,if=virtio,format=raw \
+  $(qemu_devices) -nographic
+</code></pre></details><details class="src"><summary><code>templates/qemu/user-data.template</code> &mdash; 18 lines <button class="copy" onclick="copyCode(event,this)">copy</button></summary><pre class="sh"><code>#cloud-config
+hostname: __NAME__-lab
+users:
+  - name: ubuntu
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    shell: /bin/bash
+    lock_passwd: false
+    ssh_authorized_keys:
+      - __SSH_KEY__
+chpasswd:
+  expire: false
+  users:
+    - name: ubuntu
+      password: ubuntu
+      type: text
+ssh_pwauth: true
+mounts:
+  - [ course, /mnt/course, 9p, &quot;trans=virtio,version=9p2000.L,msize=262144,nofail&quot;, &quot;0&quot;, &quot;0&quot; ]
+</code></pre></details><details class="src"><summary><code>templates/qemu/guest/guest-setup.sh</code> &mdash; 19 lines <button class="copy" onclick="copyCode(event,this)">copy</button></summary><pre class="sh"><code>#!/bin/bash
+# Step 4 (GUEST): sudo /mnt/course/qemu/guest/guest-setup.sh
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+# Edit per course: topic packages go into TOPIC_PACKAGES.
+BASE_PACKAGES=&quot;build-essential git python3 pkg-config strace bpftrace linux-headers-$(uname -r)&quot;
+TOPIC_PACKAGES=&quot;&quot;
+apt-get update
+apt-get install -y $BASE_PACKAGES $TOPIC_PACKAGES
+mkdir -p /mnt/course
+mountpoint -q /mnt/course || mount -t 9p -o trans=virtio,version=9p2000.L,msize=262144 course /mnt/course \
+  || echo &quot;9p mount failed: run qemu/04-push-code.sh on the host and use ~/course&quot;
+# Kernel command-line additions (e.g. nvme.poll_queues=2) for the distro kernel:
+CMDLINE_EXTRA=&quot;&quot;
+if [ -n &quot;$CMDLINE_EXTRA&quot; ] &amp;&amp; ! grep -q &quot;$CMDLINE_EXTRA&quot; /proc/cmdline; then
+  echo &quot;GRUB_CMDLINE_LINUX_DEFAULT=\&quot;\$GRUB_CMDLINE_LINUX_DEFAULT $CMDLINE_EXTRA\&quot;&quot; &gt; /etc/default/grub.d/99-course.cfg
+  update-grub &amp;&amp; echo &quot;&gt;&gt;&gt; reboot once to activate: $CMDLINE_EXTRA&quot;
+fi
+echo &quot;kernel $(uname -r)&quot;; lsblk -d -o NAME,SIZE,SERIAL
+</code></pre></details><h2>Code templates</h2><details class="src"><summary><code>templates/code/Makefile</code> &mdash; 33 lines <button class="copy" onclick="copyCode(event,this)">copy</button></summary><pre class="sh"><code># Build all user-space programs:  make        Kernel modules:  make modules
+# Add every program (without .c) to PROGS; list those that need a library in LIB_PROGS.
+CC      ?= gcc
+CFLAGS  ?= -O2 -g -Wall -Wextra -Wno-unused-parameter
+PROGS     := week1/hello
+LIB_PROGS :=
+# Optional library via pkg-config, overridable for a source build: make LIB_PREFIX=$HOME/x
+LIB     ?= liburing
+ifdef LIB_PREFIX
+LIB_CFLAGS := -I$(LIB_PREFIX)/include
+LIB_LIBS   := -L$(LIB_PREFIX)/lib -Wl,-rpath,$(LIB_PREFIX)/lib -l$(patsubst lib%,%,$(LIB))
+else
+LIB_CFLAGS := $(shell pkg-config --cflags $(LIB) 2&gt;/dev/null)
+LIB_LIBS   := $(shell pkg-config --libs $(LIB) 2&gt;/dev/null)
+endif
+MODULE_DIRS := $(wildcard week*/modules/*)
+
+all: $(PROGS) $(LIB_PROGS)
+
+$(PROGS): %: %.c
+	$(CC) $(CFLAGS) -o $@ $&lt;
+
+$(LIB_PROGS): %: %.c
+	$(CC) $(CFLAGS) $(LIB_CFLAGS) -o $@ $&lt; $(LIB_LIBS)
+
+modules:
+	@for d in $(MODULE_DIRS); do $(MAKE) -C $$d || exit 1; done
+
+clean:
+	rm -f $(PROGS) $(LIB_PROGS)
+	-@for d in $(MODULE_DIRS); do $(MAKE) -C $$d clean &gt;/dev/null 2&gt;&amp;1; done
+
+.PHONY: all clean modules
+</code></pre></details><details class="src"><summary><code>templates/code/lab.env</code> &mdash; 29 lines <button class="copy" onclick="copyCode(event,this)">copy</button></summary><pre class="sh"><code># Shared settings for lab scripts (sourced; run INSIDE the guest with sudo).
+# Scratch disks carry the serial &quot;&lt;NAME&gt;lab1..N&quot; (qemu/config.sh) and show up as /dev/vdc...
+NAME=${NAME:-topic}
+COURSE=${COURSE:-$(cd &quot;$(dirname &quot;${BASH_SOURCE[0]}&quot;)&quot; &amp;&amp; pwd)}
+MNT=${MNT:-/mnt/lab}
+D1=/dev/vdc; D2=/dev/vdd; D3=/dev/vde; D4=/dev/vdf; D5=/dev/vdg; D6=/dev/vdh
+
+step() { printf &#x27;\n\033[1;34m==&gt; %s\033[0m\n&#x27; &quot;$*&quot;; }
+
+# Refuse to touch anything that is not one of the lab&#x27;s scratch disks.
+check_lab_disk() {
+  local serial
+  serial=$(cat &quot;/sys/block/$(basename &quot;$1&quot;)/serial&quot; 2&gt;/dev/null || true)
+  case &quot;$serial&quot; in
+    &quot;${NAME}lab&quot;*) ;;
+    *) echo &quot;REFUSING: $1 has serial &#x27;$serial&#x27;, not a ${NAME}lab scratch disk&quot; &gt;&amp;2; exit 1 ;;
+  esac
+}
+
+# Run a destructive command only after checking every /dev/ argument:
+#   guarded mkfs.ext4 -F &quot;$D1&quot;
+guarded() {
+  local a
+  for a in &quot;$@&quot;; do [[ $a == /dev/* ]] &amp;&amp; check_lab_disk &quot;$a&quot;; done
+  &quot;$@&quot;
+}
+
+[ &quot;$(id -u)&quot; = 0 ] || { echo &quot;run as root (sudo)&quot;; exit 1; }
+mkdir -p &quot;$MNT&quot;
+</code></pre></details><details class="src"><summary><code>templates/code/kernel/build-kernel.sh</code> &mdash; 22 lines <button class="copy" onclick="copyCode(event,this)">copy</button></summary><pre class="sh"><code>#!/bin/bash
+# Week 7 (HOST): build an upstream kernel for QEMU + gdb.  ./build-kernel.sh [tag]
+# Edit TOPIC_CONFIGS for the subsystem under study (verify names in the tree&#x27;s Kconfig!).
+set -euo pipefail
+TAG=${1:-v6.12}
+LAB=${LAB:-$HOME/topic-lab}
+TOPIC_CONFIGS=&quot;-e IO_URING&quot;          # e.g. &quot;-e BTRFS_FS -e BTRFS_DEBUG -e BTRFS_ASSERT&quot;
+mkdir -p &quot;$LAB&quot;; cd &quot;$LAB&quot;
+[ -d linux ] || git clone --branch &quot;$TAG&quot; https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git linux
+cd linux
+make defconfig
+make kvm_guest.config
+./scripts/config $TOPIC_CONFIGS \
+  -e VIRTIO_BLK -e VIRTIO_PCI -e VIRTIO_NET -e EXT4_FS -e BLK_DEV_NVME \
+  -e NET_9P -e NET_9P_VIRTIO -e 9P_FS -e 9P_FS_POSIX_ACL \
+  -e MODULES -e MODULE_UNLOAD -e KPROBES -e KPROBE_EVENTS -e FTRACE -e FUNCTION_TRACER \
+  -e BPF_SYSCALL -e BPF_EVENTS -e DEBUG_INFO_DWARF5 -e DEBUG_INFO_BTF -e GDB_SCRIPTS \
+  -d RANDOMIZE_BASE -e DEBUG_KERNEL -e DEBUG_ATOMIC_SLEEP
+# Optional: -e KASAN -e PROVE_LOCKING (slower, catches bugs)
+make olddefconfig
+make -j&quot;$(nproc)&quot;
+echo &quot;built $PWD/arch/x86/boot/bzImage ($(make -s kernelrelease)); boot: qemu/05-run-custom-kernel.sh&quot;
+</code></pre></details><details class="src"><summary><code>templates/code/kernel/make-patches.sh</code> &mdash; 14 lines <button class="copy" onclick="copyCode(event,this)">copy</button></summary><pre class="sh"><code>#!/bin/bash
+# Course-authoring helper: turn edits in a pinned kernel tree into verified patch files.
+#   1. sparse/full checkout of the pinned tag in $TREE, make your edits, commit each change
+#      (git commit -s, message explains WHY; mark teaching patches &quot;Not intended for upstream&quot;)
+#   2. ./make-patches.sh $TREE N OUTDIR      exports the last N commits and checks they apply
+set -euo pipefail
+TREE=$1; N=$2; OUT=$3
+mkdir -p &quot;$OUT&quot;
+git -C &quot;$TREE&quot; format-patch -q -&quot;$N&quot; -o &quot;$(cd &quot;$OUT&quot; &amp;&amp; pwd)&quot;
+BASE=$(git -C &quot;$TREE&quot; rev-parse &quot;HEAD~$N&quot;)
+TMP=$(mktemp -d); git -C &quot;$TREE&quot; worktree add -q --detach &quot;$TMP&quot; &quot;$BASE&quot;
+for p in &quot;$OUT&quot;/*.patch; do git -C &quot;$TMP&quot; apply --check &quot;$p&quot; &amp;&amp; git -C &quot;$TMP&quot; apply &quot;$p&quot; &amp;&amp; echo &quot;applies: $(basename &quot;$p&quot;)&quot;; done
+git -C &quot;$TREE&quot; worktree remove --force &quot;$TMP&quot;
+[ -x &quot;$TREE/scripts/checkpatch.pl&quot; ] &amp;&amp; &quot;$TREE/scripts/checkpatch.pl&quot; --no-tree &quot;$OUT&quot;/*.patch || true
+</code></pre></details><details class="src"><summary><code>templates/code/module_template/course_probe.c</code> &mdash; 172 lines <button class="copy" onclick="copyCode(event,this)">copy</button></summary><pre class="c"><code>// SPDX-License-Identifier: GPL-2.0
+/*
+ * course_probe.ko - template for &quot;observe a subsystem from inside&quot; teaching modules.
+ *
+ *  - counting kprobes on internal functions, each with an optional fallback symbol
+ *    (internal names change between kernel versions: grep the pinned tree to fill them in)
+ *  - one kretprobe measuring latency into a log2 histogram (microseconds)
+ *  - results in /proc/course_probe (seq_file, proc_create_single)
+ *  - missing symbols are skipped with a warning instead of failing the load
+ *
+ * Build: make     Load: sudo insmod course_probe.ko     Read: cat /proc/course_probe
+ */
+#include &lt;linux/atomic.h&gt;
+#include &lt;linux/kprobes.h&gt;
+#include &lt;linux/ktime.h&gt;
+#include &lt;linux/math64.h&gt;
+#include &lt;linux/module.h&gt;
+#include &lt;linux/proc_fs.h&gt;
+#include &lt;linux/seq_file.h&gt;
+#include &lt;linux/spinlock.h&gt;
+
+#define NBUCKETS 32
+
+struct counter_probe {
+	const char *symbols[2];   /* preferred name, fallback for other kernel versions */
+	const char *label;
+	struct kprobe kp;
+	atomic64_t hits;
+	bool registered;
+};
+
+/* EDIT: functions to count */
+static struct counter_probe probes[] = {
+	{ { &quot;vfs_read&quot;, NULL }, &quot;vfs_read calls&quot; },
+	{ { &quot;vfs_write&quot;, NULL }, &quot;vfs_write calls&quot; },
+};
+
+/* EDIT: function whose latency to measure */
+static const char *timed_symbol = &quot;vfs_fsync_range&quot;;
+
+static atomic64_t timed_calls, timed_ns_total;
+static u64 timed_ns_max, hist[NBUCKETS];
+static DEFINE_SPINLOCK(hist_lock);
+static bool kret_registered;
+
+struct timing { ktime_t start; };
+
+static int t_entry(struct kretprobe_instance *ri, struct pt_regs *regs)
+{
+	((struct timing *)ri-&gt;data)-&gt;start = ktime_get();
+	return 0;
+}
+
+static int t_return(struct kretprobe_instance *ri, struct pt_regs *regs)
+{
+	u64 ns = ktime_to_ns(ktime_sub(ktime_get(), ((struct timing *)ri-&gt;data)-&gt;start));
+	u64 us = ns / 1000;
+	unsigned long flags;
+	int b = 0;
+
+	while (us &gt; 1 &amp;&amp; b &lt; NBUCKETS - 1) {
+		us &gt;&gt;= 1;
+		b++;
+	}
+	atomic64_inc(&amp;timed_calls);
+	atomic64_add(ns, &amp;timed_ns_total);
+	spin_lock_irqsave(&amp;hist_lock, flags);
+	hist[b]++;
+	if (ns &gt; timed_ns_max)
+		timed_ns_max = ns;
+	spin_unlock_irqrestore(&amp;hist_lock, flags);
+	return 0;
+}
+
+static struct kretprobe krp = {
+	.entry_handler = t_entry,
+	.handler = t_return,
+	.data_size = sizeof(struct timing),
+	.maxactive = 16,
+};
+
+static int count_pre(struct kprobe *p, struct pt_regs *regs)
+{
+	atomic64_inc(&amp;container_of(p, struct counter_probe, kp)-&gt;hits);
+	return 0;
+}
+
+static int show(struct seq_file *m, void *v)
+{
+	u64 n = atomic64_read(&amp;timed_calls), local[NBUCKETS], max;
+	unsigned long flags;
+	int i;
+
+	for (i = 0; i &lt; ARRAY_SIZE(probes); i++)
+		seq_printf(m, &quot;%-24s %-28s %12lld%s\n&quot;, probes[i].label,
+			   probes[i].registered ? probes[i].kp.symbol_name : probes[i].symbols[0],
+			   atomic64_read(&amp;probes[i].hits), probes[i].registered ? &quot;&quot; : &quot;  (not probed)&quot;);
+	spin_lock_irqsave(&amp;hist_lock, flags);
+	memcpy(local, hist, sizeof(local));
+	max = timed_ns_max;
+	spin_unlock_irqrestore(&amp;hist_lock, flags);
+	seq_printf(m, &quot;\n%s: %lld calls%s\n&quot;, timed_symbol, n, kret_registered ? &quot;&quot; : &quot; (not probed)&quot;);
+	if (n) {
+		seq_printf(m, &quot;  avg %llu us, max %llu us\n&quot;,
+			   div64_u64(atomic64_read(&amp;timed_ns_total), n) / 1000, max / 1000);
+		for (i = 0; i &lt; NBUCKETS; i++)
+			if (local[i])
+				seq_printf(m, &quot;  [%8llu, %8llu) us %8llu\n&quot;, i ? 1ULL &lt;&lt; i : 0ULL,
+					   1ULL &lt;&lt; (i + 1), local[i]);
+	}
+	return 0;
+}
+
+static struct proc_dir_entry *entry;
+
+static int register_counter(struct counter_probe *cp)
+{
+	int i, ret = -ENOENT;
+
+	for (i = 0; i &lt; 2 &amp;&amp; cp-&gt;symbols[i]; i++) {
+		memset(&amp;cp-&gt;kp, 0, sizeof(cp-&gt;kp));
+		cp-&gt;kp.symbol_name = cp-&gt;symbols[i];
+		cp-&gt;kp.pre_handler = count_pre;
+		ret = register_kprobe(&amp;cp-&gt;kp);
+		if (!ret) {
+			cp-&gt;registered = true;
+			return 0;
+		}
+	}
+	pr_warn(&quot;course_probe: cannot probe %s (%d)\n&quot;, cp-&gt;symbols[0], ret);
+	return ret;
+}
+
+static void unregister_all(void)
+{
+	int i;
+
+	for (i = 0; i &lt; ARRAY_SIZE(probes); i++)
+		if (probes[i].registered)
+			unregister_kprobe(&amp;probes[i].kp);
+	if (kret_registered)
+		unregister_kretprobe(&amp;krp);
+}
+
+static int __init cp_init(void)
+{
+	int i, ok = 0;
+
+	for (i = 0; i &lt; ARRAY_SIZE(probes); i++)
+		ok += register_counter(&amp;probes[i]) == 0;
+	krp.kp.symbol_name = timed_symbol;
+	kret_registered = register_kretprobe(&amp;krp) == 0;
+	if (!ok &amp;&amp; !kret_registered)
+		return -ENOENT;
+	entry = proc_create_single(&quot;course_probe&quot;, 0444, NULL, show);
+	if (!entry) {
+		unregister_all();
+		return -ENOMEM;
+	}
+	return 0;
+}
+
+static void __exit cp_exit(void)
+{
+	proc_remove(entry);
+	unregister_all();
+}
+
+module_init(cp_init);
+module_exit(cp_exit);
+MODULE_LICENSE(&quot;GPL&quot;);
+MODULE_DESCRIPTION(&quot;Teaching template: kprobe counters + kretprobe latency histogram&quot;);
+</code></pre></details><details class="src"><summary><code>templates/code/module_template/Makefile</code> &mdash; 10 lines <button class="copy" onclick="copyCode(event,this)">copy</button></summary><pre class="sh"><code># Out-of-tree module. Guest: sudo apt install linux-headers-$(uname -r)
+# Against your own tree: make KDIR=~/topic-lab/linux
+obj-m := course_probe.o
+KDIR ?= /lib/modules/$(shell uname -r)/build
+
+all:
+	$(MAKE) -C $(KDIR) M=$(CURDIR) modules
+
+clean:
+	$(MAKE) -C $(KDIR) M=$(CURDIR) clean
+</code></pre></details><details class="src"><summary><code>templates/code/week1/hello.c</code> &mdash; 10 lines <button class="copy" onclick="copyCode(event,this)">copy</button></summary><pre class="c"><code>// SPDX-License-Identifier: MIT
+/* Week 1 - hello.c: placeholder showing the per-program header convention:
+ * what it demonstrates, how to build, how to run, what to observe. */
+#include &lt;stdio.h&gt;
+
+int main(void)
+{
+	printf(&quot;hello from week 1\n&quot;);
+	return 0;
+}
+</code></pre></details><h2>Scripts</h2><details class="src"><summary><code>scripts/new_course.sh</code> &mdash; 31 lines <button class="copy" onclick="copyCode(event,this)">copy</button></summary><pre class="sh"><code>#!/bin/bash
+# Scaffold a new course from the templates.
+#   scripts/new_course.sh &lt;name&gt; [dest-dir]      e.g. scripts/new_course.sh btrfs ~/work
+# Creates &lt;dest&gt;/&lt;name&gt;-course with coursekit, diagrams, qemu and code templates, with
+# the VM name / disk serial prefix set to &lt;name&gt;.
+set -euo pipefail
+NAME=${1:?usage: new_course.sh &lt;name&gt; [dest-dir]}
+[[ $NAME =~ ^[a-z0-9]+$ ]] || { echo &quot;name must be lowercase letters/digits (used in disk serials)&quot;; exit 1; }
+DEST=${2:-.}/${NAME}-course
+SKILL=$(cd &quot;$(dirname &quot;$0&quot;)/..&quot; &amp;&amp; pwd)
+T=$SKILL/templates
+[ -e &quot;$DEST&quot; ] &amp;&amp; { echo &quot;$DEST exists&quot;; exit 1; }
+mkdir -p &quot;$DEST&quot;
+cp &quot;$T&quot;/coursekit/*.py &quot;$DEST/&quot;
+cp -r &quot;$T/diagrams&quot; &quot;$T/qemu&quot; &quot;$T/code&quot; &quot;$DEST/&quot;
+mv &quot;$DEST/code/module_template&quot; &quot;$DEST/code/week7_module_template&quot;
+sed -i &quot;s/^NAME=topic /NAME=$NAME /&quot; &quot;$DEST/qemu/config.sh&quot;
+sed -i &quot;s/^NAME=\${NAME:-topic}/NAME=\${NAME:-$NAME}/&quot; &quot;$DEST/code/lab.env&quot;
+sed -i &quot;s/topic-lab/${NAME}-lab/g&quot; &quot;$DEST/code/kernel/build-kernel.sh&quot; &quot;$DEST/code/week7_module_template/Makefile&quot;
+sed -i &quot;s/TOPIC/$NAME/g&quot; &quot;$DEST/course_content.py&quot; &quot;$DEST/diagrams/make_diagrams.py&quot;
+chmod +x &quot;$DEST&quot;/qemu/*.sh &quot;$DEST&quot;/qemu/guest/*.sh &quot;$DEST&quot;/code/kernel/*.sh
+cat &gt; &quot;$DEST/README.md&quot; &lt;&lt;MD
+# $NAME - N-week course
+
+Open **index.html** (generated: \`python3 build_html.py\`).
+
+Quick start: \`qemu/00-install-host-deps.sh\`, \`01-create-vm.sh\`, \`02-start-vm.sh\`, \`03-ssh.sh\`;
+in the guest: \`sudo /mnt/course/qemu/guest/guest-setup.sh &amp;&amp; cd /mnt/course/code &amp;&amp; make\`.
+MD
+echo &quot;created $DEST&quot;
+echo &quot;next: edit qemu/config.sh, diagrams/make_diagrams.py, course_content.py, code/ ...&quot;
+</code></pre></details><details class="src"><summary><code>scripts/render_previews.sh</code> &mdash; 16 lines <button class="copy" onclick="copyCode(event,this)">copy</button></summary><pre class="sh"><code>#!/bin/bash
+# Render every SVG in a diagrams dir to PNG (rsvg-convert) and stack them in pairs for review.
+#   scripts/render_previews.sh &lt;diagrams-dir&gt; [out-dir]
+set -euo pipefail
+DIR=${1:?diagrams dir}; OUT=${2:-/tmp/diagram-previews}
+mkdir -p &quot;$OUT&quot;
+command -v rsvg-convert &gt;/dev/null || { echo &quot;need rsvg-convert (librsvg2-bin)&quot;; exit 1; }
+for f in &quot;$DIR&quot;/*.svg; do rsvg-convert &quot;$f&quot; -o &quot;$OUT/$(basename &quot;${f%.svg}&quot;).png&quot;; done
+if command -v convert &gt;/dev/null; then
+  mapfile -t P &lt; &lt;(ls &quot;$OUT&quot;/[0-9]*.png 2&gt;/dev/null | grep -v sheet)
+  for ((i = 0; i &lt; ${#P[@]}; i += 2)); do
+    convert &quot;${P[@]:i:2}&quot; -background white -append &quot;$OUT/sheet_$((i / 2)).png&quot;
+  done
+fi
+ls &quot;$OUT&quot;
+echo &quot;Now LOOK at every image (overlapping text, arrows through boxes, clipped labels).&quot;
+</code></pre></details><details class="src"><summary><code>scripts/screenshot.py</code> &mdash; 32 lines <button class="copy" onclick="copyCode(event,this)">copy</button></summary><pre class="sh"><code>#!/usr/bin/env python3
+&quot;&quot;&quot;Screenshot index.html (top + one anchor) with headless Chrome via Playwright.
+usage: screenshot.py &lt;course-dir&gt; [anchor ...]     e.g. screenshot.py ~/x-course week3
+Output: /tmp/course-shots/*.png&quot;&quot;&quot;
+import asyncio
+import os
+import shutil
+import sys
+
+from playwright.async_api import async_playwright
+
+
+async def main():
+    course = os.path.abspath(sys.argv[1])
+    anchors = [&quot;&quot;] + sys.argv[2:]
+    os.makedirs(&quot;/tmp/course-shots&quot;, exist_ok=True)
+    exe = shutil.which(&quot;google-chrome&quot;) or shutil.which(&quot;chromium&quot;) or None
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path=exe) if exe else await p.chromium.launch()
+        pg = await b.new_page(viewport={&quot;width&quot;: 1400, &quot;height&quot;: 1000})
+        for a in anchors:
+            await pg.goto(f&quot;file://{course}/index.html&quot; + (f&quot;#{a}&quot; if a else &quot;&quot;))
+            await pg.wait_for_timeout(300)
+            out = f&quot;/tmp/course-shots/{a or &#x27;top&#x27;}.png&quot;
+            await pg.screenshot(path=out)
+            print(out)
+        n = await pg.evaluate(&quot;document.querySelectorAll(&#x27;section&#x27;).length&quot;)
+        print(&quot;sections:&quot;, n)
+        await b.close()
+
+
+asyncio.run(main())
+</code></pre></details><details class="src"><summary><code>scripts/struct_offsets.py</code> &mdash; 25 lines <button class="copy" onclick="copyCode(event,this)">copy</button></summary><pre class="sh"><code>#!/usr/bin/env python3
+&quot;&quot;&quot;Print offsetof()/sizeof() for UAPI structs so on-disk/ABI layouts are never guessed.
+usage: struct_offsets.py &lt;header&gt; &#x27;struct_name:field1,field2&#x27; ...
+  e.g. struct_offsets.py linux/btrfs_tree.h &#x27;btrfs_super_block:generation,root,label&#x27; btrfs_header
+A spec without &#x27;:&#x27; prints only sizeof. Needs gcc.&quot;&quot;&quot;
+import os
+import subprocess
+import sys
+import tempfile
+
+if len(sys.argv) &lt; 3:
+    sys.exit(__doc__)
+hdr, specs = sys.argv[1], sys.argv[2:]
+lines = [&quot;#include &lt;stdio.h&gt;&quot;, &quot;#include &lt;stddef.h&gt;&quot;, f&quot;#include &lt;{hdr}&gt;&quot;, &quot;int main(void){&quot;]
+for spec in specs:
+    name, _, fields = spec.partition(&quot;:&quot;)
+    lines.append(f&#x27;printf(&quot;%-32s %-28s %5zu\\n&quot;, &quot;{name}&quot;, &quot;SIZEOF&quot;, sizeof(struct {name}));&#x27;)
+    for f in filter(None, fields.split(&quot;,&quot;)):
+        lines.append(f&#x27;printf(&quot;%-32s %-28s %5zu\\n&quot;, &quot;{name}&quot;, &quot;{f}&quot;, offsetof(struct {name}, {f}));&#x27;)
+lines.append(&quot;return 0;}&quot;)
+with tempfile.TemporaryDirectory() as d:
+    c, exe = os.path.join(d, &quot;o.c&quot;), os.path.join(d, &quot;o&quot;)
+    open(c, &quot;w&quot;).write(&quot;\n&quot;.join(lines))
+    subprocess.run([&quot;gcc&quot;, c, &quot;-o&quot;, exe], check=True)
+    subprocess.run([exe], check=True)
+</code></pre></details><details class="src"><summary><code>scripts/package.sh</code> &mdash; 26 lines <button class="copy" onclick="copyCode(event,this)">copy</button></summary><pre class="sh"><code>#!/bin/bash
+# Clean, verify and zip a course:   scripts/package.sh &lt;course-dir&gt;
+# Checks: build_html regenerates and parses, all shell scripts pass bash -n, all Python
+# compiles, the zip re-extracts into a temp dir and `make` succeeds there.
+set -euo pipefail
+C=$(cd &quot;${1:?course dir}&quot; &amp;&amp; pwd); NAME=$(basename &quot;$C&quot;); PARENT=$(dirname &quot;$C&quot;)
+echo &quot;== regenerate diagrams + index.html&quot;
+[ -f &quot;$C/diagrams/make_diagrams.py&quot; ] &amp;&amp; (cd &quot;$C/diagrams&quot; &amp;&amp; python3 make_diagrams.py &gt;/dev/null)
+python3 &quot;$C/build_html.py&quot;
+python3 - &quot;$C/index.html&quot; &lt;&lt;&#x27;PY&#x27;
+import html.parser, re, sys
+s = open(sys.argv[1]).read(); html.parser.HTMLParser().feed(s)
+print(&quot;index.html parses; sections:&quot;, len(re.findall(r&quot;&lt;section id=&quot;, s)))
+PY
+echo &quot;== syntax checks&quot;
+find &quot;$C&quot; -name &#x27;*.sh&#x27; -print0 | xargs -0 -r -n1 bash -n
+find &quot;$C&quot; -name &#x27;*.py&#x27; -print0 | xargs -0 -r python3 -m py_compile
+echo &quot;== clean&quot;
+make -s -C &quot;$C/code&quot; clean 2&gt;/dev/null || true
+find &quot;$C&quot; \( -name __pycache__ -o -name &#x27;*.pyc&#x27; -o -name &#x27;*.o&#x27; -o -name &#x27;*.ko&#x27; -o -name &#x27;*.mod*&#x27; \
+  -o -name &#x27;.*.cmd&#x27; -o -name Module.symvers -o -name modules.order \) -prune -exec rm -rf {} +
+echo &quot;== zip&quot;
+(cd &quot;$PARENT&quot; &amp;&amp; rm -f &quot;$NAME.zip&quot; &amp;&amp; zip -qr &quot;$NAME.zip&quot; &quot;$NAME&quot;)
+T=$(mktemp -d); (cd &quot;$T&quot; &amp;&amp; unzip -q &quot;$PARENT/$NAME.zip&quot; &amp;&amp; make -s -C &quot;$NAME/code&quot; &gt;/dev/null &amp;&amp; echo &quot;fresh extract builds OK&quot;)
+rm -rf &quot;$T&quot;
+ls -l &quot;$PARENT/$NAME.zip&quot;
+</code></pre></details><details class="src"><summary><code>scripts/build_docs.py</code> &mdash; 174 lines <button class="copy" onclick="copyCode(event,this)">copy</button></summary><pre class="sh"><code>#!/usr/bin/env python3
+&quot;&quot;&quot;Build docs/index.html: an overview of this skill repo with every file embedded.
+Run from anywhere: python3 scripts/build_docs.py&quot;&quot;&quot;
+import html
+import os
+import sys
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.environ[&quot;COURSE_ROOT&quot;] = REPO
+sys.path.insert(0, os.path.join(REPO, &quot;templates&quot;, &quot;coursekit&quot;))
+import coursekit  # noqa: E402
+from coursekit import src, sh  # noqa: E402
+
+
+def md(path):
+    &quot;&quot;&quot;Show a markdown file as preformatted text (keeps the repo dependency-free).&quot;&quot;&quot;
+    with open(os.path.join(REPO, path)) as f:
+        return f&#x27;&lt;pre class=&quot;tree&quot;&gt;&lt;code&gt;{html.escape(f.read())}&lt;/code&gt;&lt;/pre&gt;&#x27;
+
+
+def diag(path, caption):
+    with open(os.path.join(REPO, path)) as f:
+        data = f.read().replace(&#x27;width=&quot;900&quot; height=&quot;470&quot;&#x27;, &#x27;style=&quot;max-width:100%;height:auto&quot;&#x27;, 1)
+    return f&#x27;&lt;figure class=&quot;diag&quot;&gt;{data}&lt;figcaption&gt;{caption}&lt;/figcaption&gt;&lt;/figure&gt;&#x27;
+
+
+FILES = [
+    (&quot;Skill&quot;, [&quot;SKILL.md&quot;]),
+    (&quot;Reference notes&quot;, [&quot;reference/course-structure.md&quot;, &quot;reference/verification.md&quot;, &quot;reference/code-guidelines.md&quot;]),
+    (&quot;HTML course kit&quot;, [&quot;templates/coursekit/coursekit.py&quot;, &quot;templates/coursekit/build_html.py&quot;, &quot;templates/coursekit/course_content.py&quot;]),
+    (&quot;Diagram kit&quot;, [&quot;templates/diagrams/svglib.py&quot;, &quot;templates/diagrams/make_diagrams.py&quot;]),
+    (&quot;QEMU lab templates&quot;, [&quot;templates/qemu/config.sh&quot;, &quot;templates/qemu/00-install-host-deps.sh&quot;, &quot;templates/qemu/01-create-vm.sh&quot;,
+                            &quot;templates/qemu/02-start-vm.sh&quot;, &quot;templates/qemu/03-ssh.sh&quot;, &quot;templates/qemu/04-push-code.sh&quot;,
+                            &quot;templates/qemu/05-run-custom-kernel.sh&quot;, &quot;templates/qemu/user-data.template&quot;,
+                            &quot;templates/qemu/guest/guest-setup.sh&quot;]),
+    (&quot;Code templates&quot;, [&quot;templates/code/Makefile&quot;, &quot;templates/code/lab.env&quot;, &quot;templates/code/kernel/build-kernel.sh&quot;,
+                        &quot;templates/code/kernel/make-patches.sh&quot;, &quot;templates/code/module_template/course_probe.c&quot;,
+                        &quot;templates/code/module_template/Makefile&quot;, &quot;templates/code/week1/hello.c&quot;]),
+    (&quot;Scripts&quot;, [&quot;scripts/new_course.sh&quot;, &quot;scripts/render_previews.sh&quot;, &quot;scripts/screenshot.py&quot;,
+                 &quot;scripts/struct_offsets.py&quot;, &quot;scripts/package.sh&quot;, &quot;scripts/build_docs.py&quot;]),
+    (&quot;Repository files&quot;, [&quot;README.md&quot;, &quot;.gitignore&quot;]),
+]
+
+
+def workflow_svg():
+    &quot;&quot;&quot;Draw docs/workflow.svg with the same svglib the courses use.&quot;&quot;&quot;
+    sys.path.insert(0, os.path.join(REPO, &quot;templates&quot;, &quot;diagrams&quot;))
+    import svglib
+    svglib.OUT = os.path.join(REPO, &quot;docs&quot;)
+    s = svglib.SVG(900, 470, &quot;linux-course-builder workflow&quot;)
+    steps = [(&quot;1 Scope&quot;, [&quot;topic, weeks, audience&quot;, &quot;start immediately&quot;], &quot;gray&quot;),
+             (&quot;2 Ground truth&quot;, [&quot;sparse clone pinned tag&quot;, &quot;offsetof, grep names&quot;], &quot;shm&quot;),
+             (&quot;3 Plan&quot;, [&quot;week template&quot;, &quot;fundamentals -&gt; internals&quot;], &quot;shm&quot;),
+             (&quot;4 Code&quot;, [&quot;user + kernel space&quot;, &quot;patches, lab scripts&quot;], &quot;user&quot;),
+             (&quot;5 Verify&quot;, [&quot;run / type-check / review&quot;, &quot;label honestly&quot;], &quot;ok&quot;),
+             (&quot;6 Diagrams&quot;, [&quot;svglib, render PNG&quot;, &quot;look, fix overlaps&quot;], &quot;user&quot;),
+             (&quot;7 QEMU lab&quot;, [&quot;config.sh, 9p share&quot;, &quot;disk-serial guard&quot;], &quot;kern&quot;),
+             (&quot;8 HTML&quot;, [&quot;course_content.py&quot;, &quot;real sample outputs&quot;], &quot;kern&quot;),
+             (&quot;9 Package&quot;, [&quot;package.sh: checks,&quot;, &quot;zip, fresh rebuild&quot;], &quot;ok&quot;),
+             (&quot;10 Report&quot;, [&quot;what, verified how,&quot;, &quot;gaps, sources&quot;], &quot;gray&quot;)]
+    for i, (t, lines, k) in enumerate(steps):
+        col, row = i % 5, i // 5
+        x, y = 25 + col * 176, 70 + row * 190
+        s.rect(x, y, 156, 140, k)
+        s.text(x + 78, y + 30, t, cls=&quot;t b&quot;, anchor=&quot;middle&quot;)
+        for j, ln in enumerate(lines):
+            s.text(x + 78, y + 70 + j * 22, ln, cls=&quot;s&quot;, anchor=&quot;middle&quot;)
+        if col &lt; 4:
+            s.arrow(x + 156, y + 70, x + 176, y + 70)
+    s.path(&quot;M 805 210 C 860 230, 860 235, 840 245 L 120 240 L 103 258&quot;, dash=True)
+    s.text(450, 450, &quot;templates/ + scripts/ do the mechanical parts; reference/ holds the rules&quot;, cls=&quot;s&quot;, anchor=&quot;middle&quot;)
+    s.save(&quot;workflow.svg&quot;)
+
+
+def main():
+    workflow_svg()
+    sections = []
+    intro = f&quot;&quot;&quot;
+&lt;section id=&quot;intro&quot;&gt;
+&lt;h1&gt;linux-course-builder: a reusable skill for Linux course packages&lt;/h1&gt;
+&lt;p class=&quot;lead&quot;&gt;A Claude skill plus templates that turn a request like &amp;ldquo;prepare an 8-week course on X with code, QEMU steps,
+SVG diagrams, an HTML file and a zip&amp;rdquo; into a consistent, verified course package. It distils the workflow used to build the
+io_uring/liburing and btrfs courses (both included as examples).&lt;/p&gt;
+&lt;div class=&quot;cards&quot;&gt;
+&lt;div class=&quot;card&quot;&gt;&lt;b&gt;What it produces&lt;/b&gt;&lt;br&gt;index.html (theory, diagrams, full sources, labs, exercises, references), code for user
+space and kernel space, parameterised QEMU lab, one zip.&lt;/div&gt;
+&lt;div class=&quot;card&quot;&gt;&lt;b&gt;How it stays correct&lt;/b&gt;&lt;br&gt;Ground truth from pinned upstream sources and UAPI headers, a three-tier verification
+policy, and an explicit verification-status section in every course.&lt;/div&gt;
+&lt;div class=&quot;card&quot;&gt;&lt;b&gt;How to reuse it&lt;/b&gt;&lt;br&gt;Push this folder to GitHub and point Claude at it, or install it as a skill
+(Claude Code: &lt;code&gt;~/.claude/skills/&lt;/code&gt;).&lt;/div&gt;
+&lt;/div&gt;
+{diag(&quot;docs/workflow.svg&quot;, &quot;Figure 1 &amp;ndash; The 10-step workflow the skill follows.&quot;)}
+&lt;/section&gt;&quot;&quot;&quot;
+    usage = f&quot;&quot;&quot;
+&lt;section id=&quot;usage&quot;&gt;
+&lt;h1&gt;Using the skill&lt;/h1&gt;
+&lt;h2&gt;1. Put it on GitHub&lt;/h2&gt;
+{sh(&#x27;&#x27;&#x27;unzip linux-course-builder.zip &amp;&amp; cd linux-course-builder
+git init &amp;&amp; git add . &amp;&amp; git commit -m &quot;linux-course-builder skill&quot;
+git remote add origin git@github.com:&lt;you&gt;/linux-course-builder.git &amp;&amp; git push -u origin main&#x27;&#x27;&#x27;)}
+&lt;h2&gt;2. Ask for a course&lt;/h2&gt;
+&lt;pre class=&quot;out&quot;&gt;&lt;code&gt;Using the skill in github.com/&amp;lt;you&amp;gt;/linux-course-builder, prepare an 8-week course on
+&amp;lt;topic&amp;gt; with background, complete user- and kernel-space code, QEMU steps, SVG block
+diagrams, an HTML file and a single zip.&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;Claude clones the repo, reads &lt;code&gt;SKILL.md&lt;/code&gt; and &lt;code&gt;reference/&lt;/code&gt;, scaffolds with &lt;code&gt;scripts/new_course.sh&lt;/code&gt;, gathers ground
+truth from pinned sources, writes and verifies code week by week, draws and reviews diagrams, builds the HTML and packages the zip
+with &lt;code&gt;scripts/package.sh&lt;/code&gt;.&lt;/p&gt;
+&lt;h2&gt;3. Or install it as a skill&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;b&gt;Claude Code&lt;/b&gt;: copy the folder to &lt;code&gt;~/.claude/skills/linux-course-builder/&lt;/code&gt; (personal) or &lt;code&gt;.claude/skills/&lt;/code&gt; in a project.&lt;/li&gt;
+&lt;li&gt;&lt;b&gt;claude.ai&lt;/b&gt;: upload the zipped folder as a skill, or save &lt;code&gt;SKILL.md&lt;/code&gt; from the review card in the chat. A
+&lt;code&gt;SKILL.md&lt;/code&gt;-only install still works: it tells Claude to fetch the templates from your repo.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;4. Try the templates yourself&lt;/h2&gt;
+{sh(&#x27;&#x27;&#x27;scripts/new_course.sh demo /tmp
+cd /tmp/demo-course &amp;&amp; (cd diagrams &amp;&amp; python3 make_diagrams.py) &amp;&amp; python3 build_html.py
+&lt;repo&gt;/scripts/render_previews.sh diagrams        # PNG previews of every SVG
+&lt;repo&gt;/scripts/package.sh /tmp/demo-course        # checks + /tmp/demo-course.zip&#x27;&#x27;&#x27;)}
+&lt;p&gt;Tested end to end while building this repo: scaffold &amp;rarr; diagrams &amp;rarr; HTML &amp;rarr; previews &amp;rarr; package &amp;rarr; fresh extract
+builds. &lt;code&gt;make-patches.sh&lt;/code&gt; was tested against a Linux v6.12 tree. The kprobe module template and QEMU scripts were reviewed and
+syntax-checked; they reuse code paths from the reference courses.&lt;/p&gt;
+&lt;h2&gt;Customising per course&lt;/h2&gt;
+&lt;table&gt;
+&lt;tr&gt;&lt;th&gt;Where&lt;/th&gt;&lt;th&gt;What to change&lt;/th&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;&lt;code&gt;qemu/config.sh&lt;/code&gt;&lt;/td&gt;&lt;td&gt;VM name, CPUs/RAM, number and size of scratch disks, NVMe disk, port forwards, kernel cmdline extras&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;&lt;code&gt;qemu/guest/guest-setup.sh&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;TOPIC_PACKAGES&lt;/code&gt;, optional grub cmdline additions&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;&lt;code&gt;code/Makefile&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;PROGS&lt;/code&gt;, &lt;code&gt;LIB_PROGS&lt;/code&gt; and &lt;code&gt;LIB&lt;/code&gt; (pkg-config name)&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;&lt;code&gt;code/kernel/build-kernel.sh&lt;/code&gt;&lt;/td&gt;&lt;td&gt;tag and &lt;code&gt;TOPIC_CONFIGS&lt;/code&gt; (verify names in Kconfig)&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;&lt;code&gt;diagrams/make_diagrams.py&lt;/code&gt;&lt;/td&gt;&lt;td&gt;roadmap weeks, lab box labels, one function per concept diagram&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;&lt;code&gt;course_content.py&lt;/code&gt;&lt;/td&gt;&lt;td&gt;all course text: INTRO, LAB, &lt;code&gt;week()&lt;/code&gt; calls, REFS, APPENDIX&lt;/td&gt;&lt;/tr&gt;
+&lt;/table&gt;
+&lt;/section&gt;&quot;&quot;&quot;
+    layout = f&quot;&quot;&quot;
+&lt;section id=&quot;layout&quot;&gt;
+&lt;h1&gt;Repository layout&lt;/h1&gt;
+{md(&quot;README.md&quot;)}
+&lt;/section&gt;&quot;&quot;&quot;
+    files = [&#x27;&lt;section id=&quot;files&quot;&gt;&lt;h1&gt;All files&lt;/h1&gt;&#x27;]
+    for title, paths in FILES:
+        files.append(f&quot;&lt;h2&gt;{title}&lt;/h2&gt;&quot;)
+        for p in paths:
+            files.append(src(p, open_=(p == &quot;SKILL.md&quot;)))
+    files.append(&quot;&lt;/section&gt;&quot;)
+    examples = &quot;&quot;&quot;
+&lt;section id=&quot;examples&quot;&gt;
+&lt;h1&gt;Reference courses&lt;/h1&gt;
+&lt;table&gt;
+&lt;tr&gt;&lt;th&gt;File&lt;/th&gt;&lt;th&gt;Course&lt;/th&gt;&lt;th&gt;Highlights&lt;/th&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;&lt;code&gt;examples/liburing-course.zip&lt;/code&gt;&lt;/td&gt;&lt;td&gt;io_uring with liburing, 8 weeks&lt;/td&gt;&lt;td&gt;raw ring ABI without the library,
+networking with multishot + buffer rings, SQPOLL/IOPOLL benchmark, kernel issue paths, NVMe passthrough, HTTP server capstone&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;&lt;code&gt;examples/btrfs-course.zip&lt;/code&gt;&lt;/td&gt;&lt;td&gt;btrfs, 8 weeks&lt;/td&gt;&lt;td&gt;CoW B-tree simulator, pure-Python on-disk reader with checksum
+verification, ioctl tools (tree search, reflink, subvolumes, send), RAID self-healing lab, kprobe and VFS modules, two v6.12 patches, fstests&lt;/td&gt;&lt;/tr&gt;
+&lt;/table&gt;
+&lt;/section&gt;&quot;&quot;&quot;
+    for sid, title, body in [(&quot;intro&quot;, &quot;Overview&quot;, intro), (&quot;usage&quot;, &quot;Using the skill&quot;, usage),
+                             (&quot;layout&quot;, &quot;Repository layout&quot;, layout), (&quot;files&quot;, &quot;All files&quot;, &quot;&quot;.join(files)),
+                             (&quot;examples&quot;, &quot;Reference courses&quot;, examples)]:
+        sections.append((sid, title, body))
+    nav = &quot;&lt;nav&gt;&lt;h3&gt;linux-course-builder&lt;/h3&gt;&quot; + &quot;&quot;.join(f&#x27;&lt;a href=&quot;#{s}&quot;&gt;{t}&lt;/a&gt;&#x27; for s, t, _ in sections)
+    nav += &quot;&quot;.join(f&#x27;&lt;a href=&quot;#files&quot; style=&quot;padding-left:20px;font-size:13px&quot;&gt;{t}&lt;/a&gt;&#x27; for t, _ in FILES) + &quot;&lt;/nav&gt;&quot;
+    page = (f&#x27;&lt;!DOCTYPE html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&#x27;
+            f&#x27;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&#x27;
+            f&#x27;&lt;title&gt;linux-course-builder skill&lt;/title&gt;&lt;style&gt;{coursekit.CSS}&lt;/style&gt;&lt;/head&gt;&lt;body&gt;{nav}&lt;main&gt;&#x27;
+            + &quot;&quot;.join(b for _, _, b in sections) +
+            f&#x27;&lt;footer style=&quot;margin-top:60px;color:#6b7280;font-size:13px&quot;&gt;Generated by scripts/build_docs.py. MIT license.&lt;/footer&gt;&#x27;
+            f&#x27;&lt;/main&gt;&lt;script&gt;{coursekit.JS}&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;\n&#x27;)
+    out = os.path.join(REPO, &quot;docs&quot;, &quot;index.html&quot;)
+    with open(out, &quot;w&quot;) as f:
+        f.write(page)
+    print(out, len(page) // 1024, &quot;KiB&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details><h2>Repository files</h2><details class="src"><summary><code>README.md</code> &mdash; 51 lines <button class="copy" onclick="copyCode(event,this)">copy</button></summary><pre class="sh"><code># linux-course-builder
+
+A Claude skill (plus templates) for producing multi-week, hands-on courses on Linux systems
+topics: one HTML guide with SVG block diagrams, complete user-space and kernel-space code,
+QEMU lab scripts, all packaged as a single zip.
+
+Built from two real courses produced with this workflow (included in `examples/`):
+**io_uring/liburing** and **btrfs**.
+
+## Using it
+
+**Point Claude at this repo** in a future request, for example:
+
+&gt; Using the skill in github.com/&lt;you&gt;/linux-course-builder, prepare an 8-week course on the
+&gt; Linux page cache with code, QEMU steps, SVG diagrams, an HTML file and a zip.
+
+Claude reads `SKILL.md`, then the files in `reference/`, scaffolds with `scripts/new_course.sh`,
+and follows the workflow.
+
+**Or install it as a skill:**
+- Claude Code: copy the folder to `~/.claude/skills/linux-course-builder/` (or `.claude/skills/` in a project).
+- claude.ai: upload the folder as a skill (zip it), or save `SKILL.md` from the review card.
+  Without the templates folder, Claude follows the same workflow and fetches templates from this repo.
+
+## Layout
+
+| Path | What it is |
+|------|------------|
+| `SKILL.md` | the skill: deliverables, 10-step workflow, non-negotiables |
+| `reference/course-structure.md` | week-by-week arc and the sections every week must have |
+| `reference/verification.md` | verification tiers, ground-truth sources, sandbox lessons, gotchas |
+| `reference/code-guidelines.md` | conventions for C, Python, shell, kernel modules, patches |
+| `templates/coursekit/` | `coursekit.py` (HTML engine), `build_html.py`, `course_content.py` stub |
+| `templates/diagrams/` | `svglib.py` + `make_diagrams.py` (roadmap, QEMU lab, example concept) |
+| `templates/qemu/` | parameterised VM scripts (`config.sh`: name, scratch disks, NVMe, ports), guest setup, custom-kernel boot with gdb |
+| `templates/code/` | Makefile, `lab.env` disk-serial guard, kernel build + patch export scripts, kprobe module template |
+| `scripts/` | `new_course.sh`, `render_previews.sh`, `screenshot.py`, `struct_offsets.py`, `package.sh` |
+| `examples/` | the two finished reference courses (zip) |
+
+## Quick test
+
+```bash
+scripts/new_course.sh demo /tmp
+cd /tmp/demo-course &amp;&amp; (cd diagrams &amp;&amp; python3 make_diagrams.py) &amp;&amp; python3 build_html.py
+../path/to/linux-course-builder/scripts/package.sh /tmp/demo-course
+```
+
+Requirements on the authoring machine: Python 3, gcc, make, zip; optional rsvg-convert +
+ImageMagick (diagram previews) and Playwright + Chrome (screenshots).
+
+License: MIT (templates and scripts). Generated kernel-space code is GPL-2.0.
+</code></pre></details><details class="src"><summary><code>.gitignore</code> &mdash; 8 lines <button class="copy" onclick="copyCode(event,this)">copy</button></summary><pre class="sh"><code>__pycache__/
+*.pyc
+*.o
+*.ko
+*.mod*
+.*.cmd
+Module.symvers
+modules.order
+</code></pre></details></section>
+<section id="examples">
+<h1>Reference courses</h1>
+<table>
+<tr><th>File</th><th>Course</th><th>Highlights</th></tr>
+<tr><td><code>examples/liburing-course.zip</code></td><td>io_uring with liburing, 8 weeks</td><td>raw ring ABI without the library,
+networking with multishot + buffer rings, SQPOLL/IOPOLL benchmark, kernel issue paths, NVMe passthrough, HTTP server capstone</td></tr>
+<tr><td><code>examples/btrfs-course.zip</code></td><td>btrfs, 8 weeks</td><td>CoW B-tree simulator, pure-Python on-disk reader with checksum
+verification, ioctl tools (tree search, reflink, subvolumes, send), RAID self-healing lab, kprobe and VFS modules, two v6.12 patches, fstests</td></tr>
+</table>
+</section><footer style="margin-top:60px;color:#6b7280;font-size:13px">Generated by scripts/build_docs.py. MIT license.</footer></main><script>
+function copyCode(e,btn){e.preventDefault();e.stopPropagation();
+ const t=btn.closest('details').querySelector('pre code').innerText;
+ navigator.clipboard.writeText(t).then(()=>{btn.textContent='copied';setTimeout(()=>btn.textContent='copy',1200)});}
+</script></body></html>
